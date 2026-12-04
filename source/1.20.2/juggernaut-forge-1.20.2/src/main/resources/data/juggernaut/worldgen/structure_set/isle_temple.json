@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "juggernaut:isle_temple",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 73491825,
+    "spacing": 20,
+    "separation": 8
+  }
+}

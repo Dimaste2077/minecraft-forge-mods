@@ -1,0 +1,5 @@
+# Musou Isshin Material
+newmtl musou_mat
+Ka 1.0 1.0 1.0
+Kd 1.0 1.0 1.0
+map_Kd raidenshogun:item/musou_isshin_3d

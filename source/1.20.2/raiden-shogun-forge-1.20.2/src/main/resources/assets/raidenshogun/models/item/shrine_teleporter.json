@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "raidenshogun:item/shrine_teleporter"
+  }
+}

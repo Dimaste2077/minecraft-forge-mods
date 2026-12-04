@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "doomslayer:hell_citadel",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 748291643,
+    "spacing": 18,
+    "separation": 7
+  }
+}

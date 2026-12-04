@@ -1,0 +1,11 @@
+{
+  "airstrike": {
+    "subtitle": "subtitles.zombiesiege.airstrike",
+    "sounds": [
+      {
+        "name": "zombiesiege:airstrike",
+        "stream": false
+      }
+    ]
+  }
+}

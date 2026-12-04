@@ -1,0 +1,5 @@
+# Juggernaut Blade Material
+newmtl juggernaut_blade_mat
+Ka 1.0 1.0 1.0
+Kd 1.0 1.0 1.0
+map_Kd juggernaut:item/juggernaut_blade_3d

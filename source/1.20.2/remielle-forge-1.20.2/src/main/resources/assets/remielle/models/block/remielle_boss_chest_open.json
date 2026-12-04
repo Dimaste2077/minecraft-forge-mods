@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "remielle:block/remielle_boss_chest_top",
+    "front": "remielle:block/remielle_boss_chest_front_open",
+    "side": "remielle:block/remielle_boss_chest_side"
+  }
+}

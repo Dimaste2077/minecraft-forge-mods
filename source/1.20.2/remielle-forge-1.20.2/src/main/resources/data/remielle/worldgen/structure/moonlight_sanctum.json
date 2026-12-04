@@ -1,0 +1,7 @@
+{
+  "type": "remielle:moonlight_sanctum",
+  "biomes": "#remielle:has_structure/moonlight_sanctum",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

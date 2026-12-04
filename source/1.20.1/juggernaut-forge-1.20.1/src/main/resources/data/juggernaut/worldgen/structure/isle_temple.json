@@ -1,0 +1,7 @@
+{
+  "type": "juggernaut:isle_temple",
+  "biomes": "#juggernaut:has_structure/isle_temple",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

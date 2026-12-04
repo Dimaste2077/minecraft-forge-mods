@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,chest_state=0": {
+      "model": "remielle:block/remielle_boss_chest",
+      "y": 0
+    },
+    "facing=north,chest_state=1": {
+      "model": "remielle:block/remielle_boss_chest",
+      "y": 0
+    },
+    "facing=north,chest_state=2": {
+      "model": "remielle:block/remielle_boss_chest_open",
+      "y": 0
+    },
+    "facing=east,chest_state=0": {
+      "model": "remielle:block/remielle_boss_chest",
+      "y": 90
+    },
+    "facing=east,chest_state=1": {
+      "model": "remielle:block/remielle_boss_chest",
+      "y": 90
+    },
+    "facing=east,chest_state=2": {
+      "model": "remielle:block/remielle_boss_chest_open",
+      "y": 90
+    },
+    "facing=south,chest_state=0": {
+      "model": "remielle:block/remielle_boss_chest",
+      "y": 180
+    },
+    "facing=south,chest_state=1": {
+      "model": "remielle:block/remielle_boss_chest",
+      "y": 180
+    },
+    "facing=south,chest_state=2": {
+      "model": "remielle:block/remielle_boss_chest_open",
+      "y": 180
+    },
+    "facing=west,chest_state=0": {
+      "model": "remielle:block/remielle_boss_chest",
+      "y": 270
+    },
+    "facing=west,chest_state=1": {
+      "model": "remielle:block/remielle_boss_chest",
+      "y": 270
+    },
+    "facing=west,chest_state=2": {
+      "model": "remielle:block/remielle_boss_chest_open",
+      "y": 270
+    }
+  }
+}

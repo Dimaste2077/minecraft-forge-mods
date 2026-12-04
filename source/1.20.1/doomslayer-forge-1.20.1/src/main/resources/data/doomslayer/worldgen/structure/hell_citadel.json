@@ -1,0 +1,7 @@
+{
+  "type": "doomslayer:hell_citadel",
+  "biomes": "#doomslayer:has_structure/hell_citadel",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

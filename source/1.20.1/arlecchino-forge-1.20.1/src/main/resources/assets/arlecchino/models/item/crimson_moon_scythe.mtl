@@ -1,0 +1,10 @@
+# Crimson Moon Semblance Materials
+newmtl crimson
+Ka 1.0 1.0 1.0
+Kd 1.0 1.0 1.0
+map_Kd arlecchino:item/crimson_moon_scythe_3d
+
+newmtl obsidian
+Ka 1.0 1.0 1.0
+Kd 1.0 1.0 1.0
+map_Kd arlecchino:item/crimson_moon_scythe_3d

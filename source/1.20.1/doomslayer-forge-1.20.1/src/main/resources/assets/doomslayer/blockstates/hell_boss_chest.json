@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "chest_state=0,facing=north": { "model": "doomslayer:block/hell_boss_chest" },
+    "chest_state=0,facing=east":  { "model": "doomslayer:block/hell_boss_chest", "y": 90 },
+    "chest_state=0,facing=south": { "model": "doomslayer:block/hell_boss_chest", "y": 180 },
+    "chest_state=0,facing=west":  { "model": "doomslayer:block/hell_boss_chest", "y": 270 },
+    "chest_state=1,facing=north": { "model": "doomslayer:block/hell_boss_chest" },
+    "chest_state=1,facing=east":  { "model": "doomslayer:block/hell_boss_chest", "y": 90 },
+    "chest_state=1,facing=south": { "model": "doomslayer:block/hell_boss_chest", "y": 180 },
+    "chest_state=1,facing=west":  { "model": "doomslayer:block/hell_boss_chest", "y": 270 },
+    "chest_state=2,facing=north": { "model": "doomslayer:block/hell_boss_chest_open" },
+    "chest_state=2,facing=east":  { "model": "doomslayer:block/hell_boss_chest_open", "y": 90 },
+    "chest_state=2,facing=south": { "model": "doomslayer:block/hell_boss_chest_open", "y": 180 },
+    "chest_state=2,facing=west":  { "model": "doomslayer:block/hell_boss_chest_open", "y": 270 }
+  }
+}

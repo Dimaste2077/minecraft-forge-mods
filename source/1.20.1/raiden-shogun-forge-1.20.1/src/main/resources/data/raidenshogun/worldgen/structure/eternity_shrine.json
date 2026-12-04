@@ -1,0 +1,7 @@
+{
+  "type": "raidenshogun:eternity_shrine",
+  "biomes": "#raidenshogun:has_structure/eternity_shrine",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

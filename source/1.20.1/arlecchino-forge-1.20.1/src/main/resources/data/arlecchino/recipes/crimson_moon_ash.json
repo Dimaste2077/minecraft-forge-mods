@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RBR",
+    "QNQ",
+    "RBR"
+  ],
+  "key": {
+    "R": { "item": "minecraft:redstone_block" },
+    "B": { "item": "minecraft:blaze_powder" },
+    "Q": { "item": "minecraft:quartz" },
+    "N": { "item": "minecraft:nether_wart" }
+  },
+  "result": {
+    "item": "arlecchino:crimson_moon_ash",
+    "count": 1
+  }
+}

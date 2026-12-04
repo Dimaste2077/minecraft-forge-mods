@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "juggernaut:block/juggernaut_boss_chest_front_open",
+    "north": "juggernaut:block/juggernaut_boss_chest_front_open",
+    "south": "juggernaut:block/juggernaut_boss_chest_side",
+    "east": "juggernaut:block/juggernaut_boss_chest_side",
+    "west": "juggernaut:block/juggernaut_boss_chest_side",
+    "up": "juggernaut:block/juggernaut_boss_chest_top",
+    "down": "juggernaut:block/juggernaut_boss_chest_side"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " P ",
+    "SHS",
+    " S "
+  ],
+  "key": {
+    "P": { "item": "minecraft:oak_planks" },
+    "S": { "item": "minecraft:stick" },
+    "H": { "item": "minecraft:hay_block" }
+  },
+  "result": {
+    "item": "raidenshogun:training_dummy",
+    "count": 1
+  }
+}

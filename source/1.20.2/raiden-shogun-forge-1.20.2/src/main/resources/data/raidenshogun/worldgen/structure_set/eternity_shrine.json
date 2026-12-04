@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "raidenshogun:eternity_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 739184205,
+    "spacing": 20,
+    "separation": 8
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "arlecchino:crimson_sanctum",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 194827361,
+    "spacing": 20,
+    "separation": 8
+  }
+}

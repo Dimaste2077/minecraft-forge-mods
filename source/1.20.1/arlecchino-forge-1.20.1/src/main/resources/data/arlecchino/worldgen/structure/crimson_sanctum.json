@@ -1,0 +1,7 @@
+{
+  "type": "arlecchino:crimson_sanctum",
+  "biomes": "#arlecchino:has_structure/crimson_sanctum",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}
