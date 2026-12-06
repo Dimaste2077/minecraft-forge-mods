@@ -17,7 +17,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Renders Ronova's crimson eye wings behind the player when wearing the full 4/4 armor set.
+ * Renders Ronova's towering crimson crescent-eye crests behind the player when wearing 4/4 armor.
  */
 public class RonovaPlayerWingsRenderer {
     private static final ResourceLocation WINGS_TEXTURE =
@@ -38,59 +38,46 @@ public class RonovaPlayerWingsRenderer {
                 && (ClientHudState.wingsSec > 0.05F || ClientHudState.shadowSec > 0.05F);
         float age = player.tickCount + event.getPartialTick();
         float bodyYaw = player.yBodyRotO + (player.yBodyRot - player.yBodyRotO) * event.getPartialTick();
-        float flap = (float) Math.sin(age * (empowered ? 0.22F : 0.11F)) * (empowered ? 10.0F : 4.5F);
+        float sway = (float) Math.sin(age * (empowered ? 0.16F : 0.08F)) * (empowered ? 4.5F : 2.2F);
 
         PoseStack poseStack = event.getPoseStack();
         MultiBufferSource buffer = event.getMultiBufferSource();
 
         poseStack.pushPose();
-        float yShift = player.isCrouching() ? 1.02F : 1.28F;
+        // In RenderPlayerEvent.Post, origin is at feet and +Y is UP
+        float yShift = player.isCrouching() ? 0.85F : 1.08F;
         poseStack.translate(0.0F, yShift, 0.0F);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.translate(0.0F, 0.0F, 0.18F);
+        poseStack.translate(0.0F, 0.0F, 0.22F);
 
-        float length = empowered ? 1.55F : 1.15F;
-        float height = empowered ? 1.00F : 0.74F;
+        float width = empowered ? 1.28F : 1.15F;
+        float yTop = empowered ? 1.56F : 1.40F;
+        float yBot = -0.34F;
 
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(WINGS_TEXTURE));
         for (int side : new int[]{-1, 1}) {
-            drawWing(poseStack, vc, side, -side * (28.0F + flap), -side * 22.0F, length, height);
-        }
-
-        if (empowered) {
-            VertexConsumer glow = buffer.getBuffer(RenderType.lightning());
-            Matrix4f mat = poseStack.last().pose();
-            for (int side : new int[]{-1, 1}) {
-                glow.vertex(mat, side * 0.18F, -0.06F, 0.04F).color(210, 26, 44, 185).endVertex();
-                glow.vertex(mat, side * 1.35F, -0.70F, 0.56F).color(255, 72, 86, 220).endVertex();
-                glow.vertex(mat, side * 1.20F, 0.02F, 0.48F).color(220, 32, 52, 190).endVertex();
-                glow.vertex(mat, side * 0.16F, 0.22F, 0.04F).color(130, 12, 24, 155).endVertex();
-            }
+            drawUprightCrescent(poseStack, vc, side, -side * (13.0F + sway), width, yTop, yBot);
         }
 
         poseStack.popPose();
     }
 
-    private static void drawWing(PoseStack poseStack, VertexConsumer vc, int side,
-                                 float yawDeg, float rollDeg, float length, float height) {
+    private static void drawUprightCrescent(PoseStack poseStack, VertexConsumer vc, int side,
+                                            float yawDeg, float width, float yTop, float yBot) {
         poseStack.pushPose();
-        poseStack.translate(side * 0.12F, -0.05F, 0.02F);
         poseStack.mulPose(Axis.YP.rotationDegrees(yawDeg));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(rollDeg));
 
         Matrix4f mat = poseStack.last().pose();
         Matrix3f norm = poseStack.last().normal();
 
-        float x0 = 0.0F;
-        float x1 = side * length;
-        float yTop = -height * 0.62F;
-        float yBot = height * 0.42F;
-
+        float x0 = side * 0.04F;
+        float x1 = side * width;
         int light = LightTexture.FULL_BRIGHT;
-        vc.vertex(mat, x0, yTop * 0.55F, 0.0F).color(255, 255, 255, 255).uv(0.0F, 0.25F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
+
+        vc.vertex(mat, x0, yTop, 0.0F).color(255, 255, 255, 255).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
         vc.vertex(mat, x1, yTop, 0.0F).color(255, 255, 255, 255).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
         vc.vertex(mat, x1, yBot, 0.0F).color(255, 255, 255, 255).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
-        vc.vertex(mat, x0, yBot * 0.65F, 0.0F).color(255, 255, 255, 255).uv(0.0F, 0.85F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
+        vc.vertex(mat, x0, yBot, 0.0F).color(255, 255, 255, 255).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
 
         poseStack.popPose();
     }

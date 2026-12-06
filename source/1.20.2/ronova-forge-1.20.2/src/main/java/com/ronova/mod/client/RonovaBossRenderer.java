@@ -28,9 +28,8 @@ public class RonovaBossRenderer extends HumanoidMobRenderer<RonovaBossEntity, Pl
     private static final double LOD_DIST_SQR = 4096.0D; // 64 blocks
 
     public RonovaBossRenderer(EntityRendererProvider.Context context) {
-        // Ronova skin has 3px slim arms and fights without a physical item in hand
         super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true), 0.55F);
-        this.addLayer(new CrimsonEyeWingsLayer(this));
+        this.addLayer(new CrimsonCrescentWingsLayer(this));
     }
 
     @Override
@@ -38,8 +37,8 @@ public class RonovaBossRenderer extends HumanoidMobRenderer<RonovaBossEntity, Pl
         return BOSS_TEXTURE;
     }
 
-    private class CrimsonEyeWingsLayer extends RenderLayer<RonovaBossEntity, PlayerModel<RonovaBossEntity>> {
-        public CrimsonEyeWingsLayer(RenderLayerParent<RonovaBossEntity, PlayerModel<RonovaBossEntity>> parent) {
+    private class CrimsonCrescentWingsLayer extends RenderLayer<RonovaBossEntity, PlayerModel<RonovaBossEntity>> {
+        public CrimsonCrescentWingsLayer(RenderLayerParent<RonovaBossEntity, PlayerModel<RonovaBossEntity>> parent) {
             super(parent);
         }
 
@@ -53,56 +52,42 @@ public class RonovaBossRenderer extends HumanoidMobRenderer<RonovaBossEntity, Pl
 
             boolean p2 = entity.getPhase() == 2;
             boolean chan = entity.isChanneling();
-            float speed = (p2 || chan) ? 0.20F : 0.12F;
-            float flap = (float) Math.sin(ageInTicks * speed) * ((p2 || chan) ? 10.0F : 5.5F);
+            float speed = (p2 || chan) ? 0.16F : 0.08F;
+            float sway = (float) Math.sin(ageInTicks * speed) * ((p2 || chan) ? 4.5F : 2.2F);
 
             poseStack.pushPose();
             this.getParentModel().body.translateAndRotate(poseStack);
-            // In PlayerModel body space: +Z is BACK, -Y is UP
-            poseStack.translate(0.0F, 0.12F, 0.16F);
+            // In PlayerModel body space: +Z is BACK, -Y is UP, +Y is DOWN
+            poseStack.translate(0.0F, 0.35F, 0.22F);
 
             VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(WINGS_TEXTURE));
-            for (int side : new int[]{-1, 1}) {
-                drawWing(poseStack, vc, side,
-                        -side * (26.0F + flap), -side * 22.0F,
-                        1.60F, 1.05F, packedLight);
-            }
+            float width = (p2 || chan) ? 1.32F : 1.20F;
+            float yTop = (p2 || chan) ? -1.62F : -1.48F;
+            float yBot = 0.36F;
 
-            if (p2 || chan) {
-                VertexConsumer glow = buffer.getBuffer(RenderType.lightning());
-                Matrix4f mat = poseStack.last().pose();
-                float s = p2 ? 1.25F : 1.0F;
-                for (int side : new int[]{-1, 1}) {
-                    glow.vertex(mat, side * 0.20F, -0.08F, 0.16F).color(190, 22, 38, 195).endVertex();
-                    glow.vertex(mat, side * 1.40F * s, -0.78F * s, 0.72F).color(255, 65, 80, 230).endVertex();
-                    glow.vertex(mat, side * 1.25F * s, -0.05F, 0.62F).color(220, 30, 50, 200).endVertex();
-                    glow.vertex(mat, side * 0.18F, 0.22F, 0.16F).color(120, 12, 24, 165).endVertex();
-                }
+            for (int side : new int[]{-1, 1}) {
+                drawUprightCrescent(poseStack, vc, side, -side * (13.0F + sway), width, yTop, yBot);
             }
 
             poseStack.popPose();
         }
 
-        private void drawWing(PoseStack poseStack, VertexConsumer vc, int side,
-                              float yawDeg, float rollDeg, float length, float height, int packedLight) {
+        private void drawUprightCrescent(PoseStack poseStack, VertexConsumer vc, int side,
+                                         float yawDeg, float width, float yTop, float yBot) {
             poseStack.pushPose();
-            poseStack.translate(side * 0.14F, -0.06F, 0.02F);
             poseStack.mulPose(Axis.YP.rotationDegrees(yawDeg));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(rollDeg));
 
             Matrix4f mat = poseStack.last().pose();
             Matrix3f norm = poseStack.last().normal();
 
-            float x0 = 0.0F;
-            float x1 = side * length;
-            float yTop = -height * 0.62F;
-            float yBot = height * 0.42F;
-
+            float x0 = side * 0.04F;
+            float x1 = side * width;
             int light = LightTexture.FULL_BRIGHT;
-            vc.vertex(mat, x0, yTop * 0.55F, 0.0F).color(255, 255, 255, 255).uv(0.0F, 0.25F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
+
+            vc.vertex(mat, x0, yTop, 0.0F).color(255, 255, 255, 255).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
             vc.vertex(mat, x1, yTop, 0.0F).color(255, 255, 255, 255).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
             vc.vertex(mat, x1, yBot, 0.0F).color(255, 255, 255, 255).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
-            vc.vertex(mat, x0, yBot * 0.65F, 0.0F).color(255, 255, 255, 255).uv(0.0F, 0.85F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
+            vc.vertex(mat, x0, yBot, 0.0F).color(255, 255, 255, 255).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
 
             poseStack.popPose();
         }
