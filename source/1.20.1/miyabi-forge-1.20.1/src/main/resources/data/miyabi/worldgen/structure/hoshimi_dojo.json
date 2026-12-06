@@ -1,0 +1,7 @@
+{
+  "type": "miyabi:hoshimi_dojo",
+  "biomes": "#miyabi:has_structure/hoshimi_dojo",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

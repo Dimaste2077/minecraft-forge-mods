@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "miyabi:hoshimi_dojo",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 739152846,
+    "spacing": 22,
+    "separation": 9
+  }
+}

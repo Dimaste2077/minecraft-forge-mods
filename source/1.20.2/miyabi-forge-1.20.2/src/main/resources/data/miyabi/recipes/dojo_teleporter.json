@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "DCD",
+    " B "
+  ],
+  "key": {
+    "B": { "item": "minecraft:blue_ice" },
+    "D": { "item": "miyabi:frostburn_crystal" },
+    "C": { "item": "minecraft:compass" }
+  },
+  "result": {
+    "item": "miyabi:dojo_teleporter",
+    "count": 1
+  }
+}

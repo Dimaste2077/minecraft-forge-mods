@@ -1,0 +1,5 @@
+# Miyabi Katana Tailless Material
+newmtl tailless_mat
+Ka 1.0 1.0 1.0
+Kd 1.0 1.0 1.0
+map_Kd miyabi:item/tailless_3d
