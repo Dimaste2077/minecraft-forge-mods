@@ -1,6 +1,7 @@
 package com.ronova.mod.client;
 
 import com.ronova.mod.ability.RonovaAbilities;
+import com.ronova.mod.event.ClientEvents;
 import com.ronova.mod.item.RonovaArmorItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -62,16 +63,21 @@ public class RonovaHudOverlay implements IGuiOverlay {
             if (ClientHudState.wingsSec > 0.05F) {
                 lines.add(new HudLine(String.format(Locale.US, "Власть Тени: %.1fс", ClientHudState.wingsSec), 0xFFD060));
             }
-            lines.add(new HudLine("ЛКМ (пуст. рука): Искра Ока", 0xE8B4BC));
+            String eyeKey = ClientEvents.EYE_BOLT_KEY.isUnbound() ? "ЛКМ" : ClientEvents.getKeyLabel(ClientEvents.EYE_BOLT_KEY);
+            String skillKey = ClientEvents.SKILL_KEY.isUnbound() ? "Нет" : ClientEvents.getKeyLabel(ClientEvents.SKILL_KEY);
+            String burstKey = ClientEvents.BURST_KEY.isUnbound() ? "Нет" : ClientEvents.getKeyLabel(ClientEvents.BURST_KEY);
+            String riftKey = ClientEvents.RIFT_KEY.isUnbound() ? "Нет" : ClientEvents.getKeyLabel(ClientEvents.RIFT_KEY);
+
+            lines.add(new HudLine("[" + eyeKey + "] (пуст. рука): Искра Ока", 0xE8B4BC));
             lines.add(ClientHudState.skillCdSec > 0
-                    ? new HudLine("[ (Луч Разлома): " + ClientHudState.skillCdSec + "с", 0xD4A276)
-                    : new HudLine("[ (Луч Разлома): Готово", 0x9EE493));
+                    ? new HudLine("[" + skillKey + "] Луч Разлома: " + ClientHudState.skillCdSec + "с", 0xD4A276)
+                    : new HudLine("[" + skillKey + "] Луч Разлома: Готово", 0x9EE493));
             lines.add(ClientHudState.burstCdSec > 0
-                    ? new HudLine("] (Небесный Суд): " + ClientHudState.burstCdSec + "с", 0xD4A276)
-                    : new HudLine("] (Небесный Суд): Готово", 0x9EE493));
+                    ? new HudLine("[" + burstKey + "] Небесный Суд: " + ClientHudState.burstCdSec + "с", 0xD4A276)
+                    : new HudLine("[" + burstKey + "] Небесный Суд: Готово", 0x9EE493));
             lines.add(ClientHudState.riftCdSec > 0
-                    ? new HudLine("P (Перекрёст/Блинк): " + ClientHudState.riftCdSec + "с", 0xD4A276)
-                    : new HudLine("P (Перекрёст/Блинк): Готово", 0x9EE493));
+                    ? new HudLine("[" + riftKey + "] Перекрёст/Блинк: " + ClientHudState.riftCdSec + "с", 0xD4A276)
+                    : new HudLine("[" + riftKey + "] Перекрёст/Блинк: Готово", 0x9EE493));
         }
 
         int x = 10;

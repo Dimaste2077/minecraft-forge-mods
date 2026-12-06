@@ -1,5 +1,6 @@
 package com.remielle.mod.client;
 
+import com.remielle.mod.event.ClientEvents;
 import com.remielle.mod.item.ModItems;
 import com.remielle.mod.item.MoonlightBladeItem;
 import net.minecraft.client.Minecraft;
@@ -74,29 +75,33 @@ public class RemielleHudOverlay implements IGuiOverlay {
                 || ClientHudState.radianceStacks > 0;
 
         if (showSkills) {
+            String stepKey = ClientEvents.getKeyLabel(ClientEvents.STEP_KEY);
+            String burstKey = ClientEvents.getKeyLabel(ClientEvents.BURST_KEY);
+            String flightKey = ClientEvents.getKeyLabel(ClientEvents.FLIGHT_KEY);
+
             String styleLabel = ClientHudState.dualWielding ? "Парные клинки: АКТИВНЫ" : "Один клинок (возьми 2-й в левую!)";
             lines.add(new HudLine(styleLabel, ClientHudState.dualWielding ? 0xD7EEFF : 0xB89EB8));
 
             if (ClientHudState.stepCdSec > 0) {
-                lines.add(new HudLine("E (Полумесяц [U]): " + ClientHudState.stepCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + stepKey + "] Полумесяц: " + ClientHudState.stepCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("E (Полумесяц [U]): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + stepKey + "] Полумесяц: Готово", 0x9EE493));
             }
 
             if (ClientHudState.wingSec > 0.05F) {
-                lines.add(new HudLine(String.format(Locale.US, "Q (Крылья Люмена): %.1fс", ClientHudState.wingSec), 0xF273E1));
+                lines.add(new HudLine(String.format(Locale.US, "[" + burstKey + "] Крылья Люмена: %.1fс", ClientHudState.wingSec), 0xF273E1));
             } else if (ClientHudState.burstCdSec > 0) {
-                lines.add(new HudLine("Q (Блеск Луны [I]): " + ClientHudState.burstCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + burstKey + "] Блеск Луны: " + ClientHudState.burstCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("Q (Блеск Луны [I]): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + burstKey + "] Блеск Луны: Готово", 0x9EE493));
             }
 
             if (ClientHudState.flightActive) {
-                lines.add(new HudLine("Полёт [ПКМ/O]: АТАКА ПРИ ВХОДЕ!", 0xFF70A6));
+                lines.add(new HudLine("[" + flightKey + "] Полёт: АТАКА ПРИ ВХОДЕ!", 0xFF70A6));
             } else if (ClientHudState.radianceStacks >= 3) {
-                lines.add(new HudLine("Сияние пустоты [O]: 3/3 ГОТОВО!", 0x80FFDB));
+                lines.add(new HudLine("[" + flightKey + "] Сияние пустоты: 3/3 ГОТОВО!", 0x80FFDB));
             } else {
-                lines.add(new HudLine("Сияние пустоты [O]: " + ClientHudState.radianceStacks + "/3", 0xE0AAFF));
+                lines.add(new HudLine("[" + flightKey + "] Сияние пустоты: " + ClientHudState.radianceStacks + "/3", 0xE0AAFF));
             }
         }
 

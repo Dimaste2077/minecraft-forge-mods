@@ -1,5 +1,6 @@
 package com.juggernaut.mod.client;
 
+import com.juggernaut.mod.event.ClientEvents;
 import com.juggernaut.mod.item.JuggernautBladeItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -79,24 +80,28 @@ public class JuggernautHudOverlay implements IGuiOverlay {
                     : "Танец клинка: " + ClientHudState.critCount + "/3";
             lines.add(new HudLine(critTxt, ClientHudState.critCount == 2 ? 0xFF7B54 : 0xF5D061));
 
+            String furyKey = ClientEvents.getKeyLabel(ClientEvents.FURY_KEY);
+            String wardKey = ClientEvents.getKeyLabel(ClientEvents.WARD_KEY);
+            String omniKey = ClientEvents.getKeyLabel(ClientEvents.OMNI_KEY);
+
             if (ClientHudState.furySec > 0.05F) {
-                lines.add(new HudLine(String.format(Locale.US, "Q/ПКМ (Вихрь клинков [Y]): %.1fс", ClientHudState.furySec), 0xFF9F1C));
+                lines.add(new HudLine(String.format(Locale.US, "[" + furyKey + "] Вихрь клинков: %.1fс", ClientHudState.furySec), 0xFF9F1C));
             } else if (ClientHudState.furyCdSec > 0) {
-                lines.add(new HudLine("Вихрь клинков [Y/ПКМ]: " + ClientHudState.furyCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + furyKey + "] Вихрь клинков: " + ClientHudState.furyCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("Вихрь клинков [Y/ПКМ]: Готово", 0x9EE493));
+                lines.add(new HudLine("[" + furyKey + "] Вихрь клинков: Готово", 0x9EE493));
             }
 
             if (ClientHudState.wardCdSec > 0) {
-                lines.add(new HudLine("Целебный тотем [K/Shift+ПКМ]: " + ClientHudState.wardCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + wardKey + "] Целебный тотем: " + ClientHudState.wardCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("Целебный тотем [K/Shift+ПКМ]: Готово", 0x7BF1A8));
+                lines.add(new HudLine("[" + wardKey + "] Целебный тотем: Готово", 0x7BF1A8));
             }
 
             if (ClientHudState.omniCdSec > 0) {
-                lines.add(new HudLine("Omnislash [N]: " + ClientHudState.omniCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + omniKey + "] Omnislash: " + ClientHudState.omniCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("Omnislash [N]: ГОТОВО", 0xFF5D5D));
+                lines.add(new HudLine("[" + omniKey + "] Omnislash: ГОТОВО", 0xFF5D5D));
             }
         }
 

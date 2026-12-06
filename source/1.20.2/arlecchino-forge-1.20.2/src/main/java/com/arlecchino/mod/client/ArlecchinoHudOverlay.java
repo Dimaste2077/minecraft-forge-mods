@@ -1,6 +1,7 @@
 package com.arlecchino.mod.client;
 
 import com.arlecchino.mod.entity.ThrownScytheEntity;
+import com.arlecchino.mod.event.ClientEvents;
 import com.arlecchino.mod.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -93,22 +94,26 @@ public class ArlecchinoHudOverlay implements IGuiOverlay {
                 lines.add(new HudLine("Стойка Маски: Нет", 0x8E8E98));
             }
 
+            String skillKey = ClientEvents.getKeyLabel(ClientEvents.SKILL_KEY);
+            String burstKey = ClientEvents.getKeyLabel(ClientEvents.BURST_KEY);
+            String throwKey = ClientEvents.getKeyLabel(ClientEvents.THROW_KEY);
+
             if (ClientHudState.skillCdSec > 0) {
-                lines.add(new HudLine("E (Всё прах): " + ClientHudState.skillCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + skillKey + "] Всё прах: " + ClientHudState.skillCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("E (Всё прах): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + skillKey + "] Всё прах: Готово", 0x9EE493));
             }
 
             if (ClientHudState.burstCdSec > 0) {
-                lines.add(new HudLine("Q (Восход): " + ClientHudState.burstCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + burstKey + "] Восход: " + ClientHudState.burstCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("Q (Восход): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + burstKey + "] Восход: Готово", 0x9EE493));
             }
 
             if (ClientHudState.throwCdSec > 0) {
-                lines.add(new HudLine("H (Бросок): " + ClientHudState.throwCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + throwKey + "] Бросок косы: " + ClientHudState.throwCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("H (Бросок): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + throwKey + "] Бросок косы: Готово", 0x9EE493));
             }
         }
 

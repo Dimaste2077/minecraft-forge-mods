@@ -68,10 +68,10 @@ public class DoomHudOverlay implements IGuiOverlay {
         Font font = mc.font;
         List<HudLine> lines = new ArrayList<>();
 
-        String slamKey = ClientEvents.SLAM_KEY.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
-        String hookKey = ClientEvents.HOOK_KEY.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
-        String chargeKey = ClientEvents.CHARGE_KEY.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
-        String furyKey = ClientEvents.FURY_KEY.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+        String slamKey = ClientEvents.getKeyLabel(ClientEvents.SLAM_KEY);
+        String hookKey = ClientEvents.getKeyLabel(ClientEvents.HOOK_KEY);
+        String chargeKey = ClientEvents.getKeyLabel(ClientEvents.CHARGE_KEY);
+        String furyKey = ClientEvents.getKeyLabel(ClientEvents.FURY_KEY);
 
         // 1. Armor Passive & Hellish Fury Line
         if (!hasFullSet) {
@@ -91,9 +91,9 @@ public class DoomHudOverlay implements IGuiOverlay {
         } else {
             int hits = Integer.bitCount(ClientHudState.furyHitMask & 7);
             StringBuilder need = new StringBuilder();
-            if ((ClientHudState.furyHitMask & 1) == 0) need.append("E");
-            if ((ClientHudState.furyHitMask & 2) == 0) need.append(need.length() > 0 ? "/H" : "H");
-            if ((ClientHudState.furyHitMask & 4) == 0) need.append(need.length() > 0 ? "/Q" : "Q");
+            if ((ClientHudState.furyHitMask & 1) == 0) need.append(slamKey);
+            if ((ClientHudState.furyHitMask & 2) == 0) need.append(need.length() > 0 ? "/" + hookKey : hookKey);
+            if ((ClientHudState.furyHitMask & 4) == 0) need.append(need.length() > 0 ? "/" + chargeKey : chargeKey);
             lines.add(new HudLine("Адская ярость [" + furyKey + "]: " + Math.min(2, hits) + "/2 (" + need + ")", 0xFFB703));
         }
 
@@ -108,23 +108,23 @@ public class DoomHudOverlay implements IGuiOverlay {
             }
 
             if (ClientHudState.slamCdSec > 0) {
-                lines.add(new HudLine("E [" + slamKey + "] (Кара преисподней): " + ClientHudState.slamCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + slamKey + "] Кара преисподней: " + ClientHudState.slamCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("E [" + slamKey + "] (Кара преисподней): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + slamKey + "] Кара преисподней: Готово", 0x9EE493));
             }
 
             if (ClientHudState.hookCdSec > 0) {
-                lines.add(new HudLine("H [" + hookKey + "] (Мясной крюк): " + ClientHudState.hookCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + hookKey + "] Мясной крюк: " + ClientHudState.hookCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("H [" + hookKey + "] (Мясной крюк): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + hookKey + "] Мясной крюк: Готово", 0x9EE493));
             }
 
             if (ClientHudState.aiming) {
-                lines.add(new HudLine("Q [" + chargeKey + "] (Прорыв рока): ПРИЦЕЛ", 0xFFE066));
+                lines.add(new HudLine("[" + chargeKey + "] Прорыв рока: ПРИЦЕЛ", 0xFFE066));
             } else if (ClientHudState.chargeCdSec > 0) {
-                lines.add(new HudLine("Q [" + chargeKey + "] (Прорыв рока): " + ClientHudState.chargeCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + chargeKey + "] Прорыв рока: " + ClientHudState.chargeCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("Q [" + chargeKey + "] (Прорыв рока): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + chargeKey + "] Прорыв рока: Готово", 0x9EE493));
             }
         }
 

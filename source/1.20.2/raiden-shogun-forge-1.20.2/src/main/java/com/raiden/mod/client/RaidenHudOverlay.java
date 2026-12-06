@@ -1,5 +1,6 @@
 package com.raiden.mod.client;
 
+import com.raiden.mod.event.ClientEvents;
 import com.raiden.mod.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -78,28 +79,32 @@ public class RaidenHudOverlay implements IGuiOverlay {
                 || ClientHudState.skyStacks > 0;
 
         if (showSkills) {
+            String skillKey = ClientEvents.getKeyLabel(ClientEvents.SKILL_KEY);
+            String burstKey = ClientEvents.getKeyLabel(ClientEvents.BURST_KEY);
+            String descentKey = ClientEvents.getKeyLabel(ClientEvents.DESCENT_KEY);
+
             if (ClientHudState.eyeSec > 0.05F) {
-                lines.add(new HudLine(String.format(Locale.US, "Стойка E (Глаз): %.1fс", ClientHudState.eyeSec), 0xE0AAFF));
+                lines.add(new HudLine(String.format(Locale.US, "Стойка [" + skillKey + "] (Глаз): %.1fс", ClientHudState.eyeSec), 0xE0AAFF));
             } else if (ClientHudState.eyeCdSec > 0) {
-                lines.add(new HudLine("E (Глаз): " + ClientHudState.eyeCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + skillKey + "] Глаз грозы: " + ClientHudState.eyeCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("E (Глаз): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + skillKey + "] Глаз грозы: Готово", 0x9EE493));
             }
 
             if (ClientHudState.burstSec > 0.05F) {
-                lines.add(new HudLine(String.format(Locale.US, "Стойка Q (Мусо): %.1fс", ClientHudState.burstSec), 0xB87CFF));
+                lines.add(new HudLine(String.format(Locale.US, "Стойка [" + burstKey + "] (Мусо): %.1fс", ClientHudState.burstSec), 0xB87CFF));
             } else if (ClientHudState.burstCdSec > 0) {
-                lines.add(new HudLine("Q (Мусо): " + ClientHudState.burstCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + burstKey + "] Мусо Синсэцу: " + ClientHudState.burstCdSec + "с", 0xD4A276));
             } else {
-                lines.add(new HudLine("Q (Мусо): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + burstKey + "] Мусо Синсэцу: Готово", 0x9EE493));
             }
 
             lines.add(new HudLine("Решимость: " + ClientHudState.chakraStacks + "/5", 0x72EFDD));
 
             if (ClientHudState.skyStacks >= 5) {
-                lines.add(new HudLine("Небесная кара [J]: ГОТОВА!", 0x80FFDB));
+                lines.add(new HudLine("Небесная кара [" + descentKey + "]: ГОТОВА!", 0x80FFDB));
             } else {
-                lines.add(new HudLine("Небесный разряд [J]: " + ClientHudState.skyStacks + "/5", 0xFFE66D));
+                lines.add(new HudLine("Небесный разряд [" + descentKey + "]: " + ClientHudState.skyStacks + "/5", 0xFFE66D));
             }
         }
 

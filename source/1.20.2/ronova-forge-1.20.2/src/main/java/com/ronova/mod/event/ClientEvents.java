@@ -21,15 +21,27 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Locale;
+
 public class ClientEvents {
+    public static final KeyMapping EYE_BOLT_KEY = new KeyMapping(
+            "key.ronova.eye_spark",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_UNKNOWN,
+            "key.categories.ronova"
+    );
+
     public static final KeyMapping SKILL_KEY = new KeyMapping(
             "key.ronova.crimson_gaze",
+            KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_LEFT_BRACKET,
             "key.categories.ronova"
@@ -37,6 +49,7 @@ public class ClientEvents {
 
     public static final KeyMapping BURST_KEY = new KeyMapping(
             "key.ronova.death_edict",
+            KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_BRACKET,
             "key.categories.ronova"
@@ -44,15 +57,22 @@ public class ClientEvents {
 
     public static final KeyMapping RIFT_KEY = new KeyMapping(
             "key.ronova.watchers_rift",
+            KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_P,
             "key.categories.ronova"
     );
 
+    public static String getKeyLabel(KeyMapping key) {
+        if (key.isUnbound()) return "ЛКМ";
+        return key.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+    }
+
     @Mod.EventBusSubscriber(modid = RonovaMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class ClientModBusEvents {
         @SubscribeEvent
         public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
+            event.register(EYE_BOLT_KEY);
             event.register(SKILL_KEY);
             event.register(BURST_KEY);
             event.register(RIFT_KEY);
@@ -78,8 +98,19 @@ public class ClientEvents {
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase != TickEvent.Phase.END) return;
-            if (Minecraft.getInstance().player == null) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) return;
+            if (mc.screen != null) {
+                while (EYE_BOLT_KEY.consumeClick()) {}
+                while (SKILL_KEY.consumeClick()) {}
+                while (BURST_KEY.consumeClick()) {}
+                while (RIFT_KEY.consumeClick()) {}
+                return;
+            }
 
+            while (EYE_BOLT_KEY.consumeClick()) {
+                ModMessages.sendToServer(new AbilityPacket(3));
+            }
             while (SKILL_KEY.consumeClick()) {
                 ModMessages.sendToServer(new AbilityPacket(0));
             }
@@ -93,7 +124,8 @@ public class ClientEvents {
 
         @SubscribeEvent
         public static void onLeftClickEmpty(PlayerInteractEvent.LeftClickEmpty event) {
-            if (RonovaAbilities.hasFullArmorSet(event.getEntity())
+            if (EYE_BOLT_KEY.isUnbound()
+                    && RonovaAbilities.hasFullArmorSet(event.getEntity())
                     && event.getEntity().getMainHandItem().isEmpty()) {
                 ModMessages.sendToServer(new AbilityPacket(3));
             }

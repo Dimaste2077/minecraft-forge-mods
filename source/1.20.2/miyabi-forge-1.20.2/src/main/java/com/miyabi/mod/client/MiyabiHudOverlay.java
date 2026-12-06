@@ -1,6 +1,7 @@
 package com.miyabi.mod.client;
 
 import com.miyabi.mod.ability.MiyabiAbilities;
+import com.miyabi.mod.event.ClientEvents;
 import com.miyabi.mod.item.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -70,23 +71,27 @@ public class MiyabiHudOverlay implements IGuiOverlay {
             if (ClientHudState.auraSec > 0.05F) {
                 lines.add(new HudLine(String.format(Locale.US, "Аура Секции 6: %.1fс", ClientHudState.auraSec), 0x80F4FF));
             }
+            String skillKey = ClientEvents.getKeyLabel(ClientEvents.SKILL_KEY);
+            String shimKey = ClientEvents.getKeyLabel(ClientEvents.SHIMOTSUKI_KEY);
+            String burstKey = ClientEvents.getKeyLabel(ClientEvents.BURST_KEY);
+
             lines.add(ClientHudState.skillCdSec > 0
-                    ? new HudLine("L (Хисэцу): " + ClientHudState.skillCdSec + "с", 0xD4A276)
-                    : new HudLine("L (Хисэцу): Готово", 0x9EE493));
+                    ? new HudLine("[" + skillKey + "] Хисэцу: " + ClientHudState.skillCdSec + "с", 0xD4A276)
+                    : new HudLine("[" + skillKey + "] Хисэцу: Готово", 0x9EE493));
 
             if (ClientHudState.shimotsukiCdSec > 0) {
-                lines.add(new HudLine("; (Симоцуки): " + ClientHudState.shimotsukiCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + shimKey + "] Симоцуки: " + ClientHudState.shimotsukiCdSec + "с", 0xD4A276));
             } else if (ClientHudState.frostStacks >= 6) {
-                lines.add(new HudLine("; (Симоцуки Макс!): Готово", 0x70F5FF));
+                lines.add(new HudLine("[" + shimKey + "] Симоцуки Макс!: Готово", 0x70F5FF));
             } else if (ClientHudState.frostStacks >= 3) {
-                lines.add(new HudLine("; (Симоцуки): Готово", 0x9EE493));
+                lines.add(new HudLine("[" + shimKey + "] Симоцуки: Готово", 0x9EE493));
             } else {
-                lines.add(new HudLine("; (Симоцуки): Нужно 3 Инея", 0x8E8E98));
+                lines.add(new HudLine("[" + shimKey + "] Симоцуки: Нужно 3 Инея", 0x8E8E98));
             }
 
             lines.add(ClientHudState.burstCdSec > 0
-                    ? new HudLine("' (Последний Снег): " + ClientHudState.burstCdSec + "с", 0xD4A276)
-                    : new HudLine("' (Последний Снег): Готово", 0x9EE493));
+                    ? new HudLine("[" + burstKey + "] Последний Снег: " + ClientHudState.burstCdSec + "с", 0xD4A276)
+                    : new HudLine("[" + burstKey + "] Последний Снег: Готово", 0x9EE493));
         }
 
         int x = 10;
