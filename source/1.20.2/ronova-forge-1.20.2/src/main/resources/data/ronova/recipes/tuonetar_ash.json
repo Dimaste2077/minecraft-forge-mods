@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RWR",
+    "ONO",
+    "RWR"
+  ],
+  "key": {
+    "R": { "item": "minecraft:redstone" },
+    "W": { "item": "minecraft:wither_skeleton_skull" },
+    "O": { "item": "minecraft:obsidian" },
+    "N": { "item": "minecraft:nether_wart" }
+  },
+  "result": {
+    "item": "ronova:tuonetar_ash",
+    "count": 2
+  }
+}

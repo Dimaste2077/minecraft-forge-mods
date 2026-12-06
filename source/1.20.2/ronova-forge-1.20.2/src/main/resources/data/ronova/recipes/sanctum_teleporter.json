@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " O ",
+    "ACA",
+    " O "
+  ],
+  "key": {
+    "O": { "item": "minecraft:crying_obsidian" },
+    "A": { "item": "ronova:tuonetar_ash" },
+    "C": { "item": "minecraft:compass" }
+  },
+  "result": {
+    "item": "ronova:sanctum_teleporter",
+    "count": 1
+  }
+}

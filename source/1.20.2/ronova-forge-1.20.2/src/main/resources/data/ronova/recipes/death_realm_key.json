@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "AEA",
+    " G "
+  ],
+  "key": {
+    "A": { "item": "ronova:tuonetar_ash" },
+    "E": { "item": "minecraft:ender_eye" },
+    "G": { "item": "minecraft:gold_ingot" }
+  },
+  "result": {
+    "item": "ronova:death_realm_key",
+    "count": 1
+  }
+}

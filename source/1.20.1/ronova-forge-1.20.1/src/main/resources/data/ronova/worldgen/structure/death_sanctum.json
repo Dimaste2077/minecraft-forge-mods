@@ -1,0 +1,7 @@
+{
+  "type": "ronova:death_sanctum",
+  "biomes": "#ronova:has_structure/death_sanctum",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

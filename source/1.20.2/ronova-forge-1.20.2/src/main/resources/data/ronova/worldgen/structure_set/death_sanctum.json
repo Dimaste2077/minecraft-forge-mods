@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "ronova:death_sanctum",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 482917365,
+    "spacing": 22,
+    "separation": 9
+  }
+}
