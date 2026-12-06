@@ -1,0 +1,10 @@
+{
+  "type": "raidenshogun:musou_tachi",
+  "attributes": {
+    "two_hand": {
+      "armor_negation": 16.0,
+      "impact": 2.8,
+      "max_strikes": 3
+    }
+  }
+}

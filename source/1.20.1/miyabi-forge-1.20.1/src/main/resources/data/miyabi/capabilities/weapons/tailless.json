@@ -1,0 +1,10 @@
+{
+  "type": "miyabi:frostburn_katana",
+  "attributes": {
+    "two_hand": {
+      "armor_negation": 18.0,
+      "impact": 1.8,
+      "max_strikes": 2
+    }
+  }
+}

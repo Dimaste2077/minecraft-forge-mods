@@ -1,0 +1,45 @@
+{
+  "category": "greatsword",
+  "collider": {
+    "number": 4,
+    "size": [
+      0.6,
+      0.8,
+      1.05
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -1.0
+    ]
+  },
+  "usable_in_offhand": false,
+  "hit_particle": "epicfight:hit_blade",
+  "swing_sound": "epicfight:entity.weapon.whoosh_hard",
+  "hit_sound": "epicfight:entity.hit.blunt_hard",
+  "combos": {
+    "two_hand": [
+      "epicfight:biped/combat/greatsword_auto1",
+      "epicfight:biped/combat/greatsword_auto2",
+      "epicfight:biped/combat/axe_auto2",
+      "epicfight:biped/combat/greatsword_dash",
+      "epicfight:biped/combat/greatsword_airslash"
+    ]
+  },
+  "innate_skills": {
+    "two_hand": "epicfight:steel_whirlwind"
+  },
+  "livingmotion_modifier": {
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_greatsword",
+      "walk": "epicfight:biped/living/walk_greatsword",
+      "run": "epicfight:biped/living/run_greatsword",
+      "chase": "epicfight:biped/living/run_greatsword",
+      "block": "epicfight:biped/skill/guard_greatsword"
+    }
+  },
+  "styles": {
+    "default": "two_hand",
+    "cases": []
+  }
+}

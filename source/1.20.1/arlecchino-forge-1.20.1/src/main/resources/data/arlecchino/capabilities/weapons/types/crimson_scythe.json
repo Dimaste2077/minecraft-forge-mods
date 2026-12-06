@@ -1,0 +1,65 @@
+{
+  "category": "spear",
+  "collider": {
+    "number": 4,
+    "size": [
+      0.7,
+      0.65,
+      1.05
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -1.05
+    ]
+  },
+  "usable_in_offhand": false,
+  "hit_particle": "epicfight:hit_blade",
+  "swing_sound": "epicfight:entity.weapon.whoosh_hard",
+  "hit_sound": "epicfight:entity.hit.blade",
+  "combos": {
+    "two_hand": [
+      "epicfight:biped/combat/spear_twohand_auto1",
+      "epicfight:biped/combat/spear_twohand_auto2",
+      "epicfight:biped/combat/tachi_auto3",
+      "epicfight:biped/combat/spear_dash",
+      "epicfight:biped/combat/spear_twohand_airslash"
+    ],
+    "one_hand": [
+      "epicfight:biped/combat/spear_onehand_auto",
+      "epicfight:biped/combat/sword_auto3",
+      "epicfight:biped/combat/spear_dash",
+      "epicfight:biped/combat/spear_onehand_airslash"
+    ]
+  },
+  "innate_skills": {
+    "two_hand": "epicfight:grasping_spire",
+    "one_hand": "epicfight:heartpiercer"
+  },
+  "livingmotion_modifier": {
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_spear",
+      "walk": "epicfight:biped/living/walk_spear",
+      "run": "epicfight:biped/living/run_spear",
+      "chase": "epicfight:biped/living/run_spear",
+      "block": "epicfight:biped/skill/guard_spear"
+    },
+    "one_hand": {
+      "block": "epicfight:biped/skill/guard_sword"
+    }
+  },
+  "styles": {
+    "default": "two_hand",
+    "cases": [
+      {
+        "conditions": [
+          {
+            "predicate": "epicfight:offhand_item_category",
+            "category": "shield"
+          }
+        ],
+        "style": "one_hand"
+      }
+    ]
+  }
+}

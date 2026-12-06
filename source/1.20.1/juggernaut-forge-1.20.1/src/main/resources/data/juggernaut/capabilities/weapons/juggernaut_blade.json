@@ -1,0 +1,15 @@
+{
+  "type": "juggernaut:blade_master",
+  "attributes": {
+    "two_hand": {
+      "armor_negation": 16.0,
+      "impact": 3.4,
+      "max_strikes": 3
+    },
+    "one_hand": {
+      "armor_negation": 12.0,
+      "impact": 2.6,
+      "max_strikes": 2
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "remielle:twin_void_blades",
+  "attributes": {
+    "one_hand": {
+      "armor_negation": 14.0,
+      "impact": 1.5,
+      "max_strikes": 2
+    },
+    "two_hand": {
+      "armor_negation": 20.0,
+      "impact": 1.8,
+      "max_strikes": 3
+    }
+  }
+}

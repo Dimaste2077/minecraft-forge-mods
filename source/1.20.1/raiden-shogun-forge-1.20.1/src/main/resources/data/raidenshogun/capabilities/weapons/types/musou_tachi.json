@@ -1,0 +1,45 @@
+{
+  "category": "tachi",
+  "collider": {
+    "number": 4,
+    "size": [
+      0.45,
+      0.45,
+      0.95
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.95
+    ]
+  },
+  "usable_in_offhand": false,
+  "hit_particle": "epicfight:hit_blade",
+  "swing_sound": "epicfight:entity.weapon.whoosh_sharp",
+  "hit_sound": "epicfight:entity.hit.blade",
+  "combos": {
+    "two_hand": [
+      "epicfight:biped/combat/tachi_auto1",
+      "epicfight:biped/combat/tachi_auto2",
+      "epicfight:biped/combat/tachi_auto3",
+      "epicfight:biped/combat/tachi_dash",
+      "epicfight:biped/combat/longsword_airslash"
+    ]
+  },
+  "innate_skills": {
+    "two_hand": "epicfight:rushing_tempo"
+  },
+  "livingmotion_modifier": {
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_tachi",
+      "walk": "epicfight:biped/living/walk_longsword",
+      "run": "epicfight:biped/living/run_longsword",
+      "chase": "epicfight:biped/living/run_longsword",
+      "block": "epicfight:biped/skill/guard_longsword"
+    }
+  },
+  "styles": {
+    "default": "two_hand",
+    "cases": []
+  }
+}

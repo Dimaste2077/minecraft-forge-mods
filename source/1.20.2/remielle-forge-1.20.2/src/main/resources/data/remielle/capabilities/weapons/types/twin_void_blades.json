@@ -1,0 +1,74 @@
+{
+  "category": "sword",
+  "collider": {
+    "number": 4,
+    "size": [
+      0.5,
+      0.45,
+      0.8
+    ],
+    "center": [
+      0.0,
+      0.0,
+      -0.5
+    ]
+  },
+  "usable_in_offhand": true,
+  "offhand_item_compatible_predicate": [
+    {
+      "predicate": "epicfight:offhand_item_category",
+      "category": "sword"
+    }
+  ],
+  "hit_particle": "epicfight:hit_blade",
+  "swing_sound": "epicfight:entity.weapon.whoosh_small",
+  "hit_sound": "epicfight:entity.hit.eviscerate",
+  "combos": {
+    "one_hand": [
+      "epicfight:biped/combat/sword_auto1",
+      "epicfight:biped/combat/sword_auto2",
+      "epicfight:biped/combat/sword_auto3",
+      "epicfight:biped/combat/sword_auto4",
+      "epicfight:biped/combat/sword_dash",
+      "epicfight:biped/combat/sword_airslash"
+    ],
+    "two_hand": [
+      "epicfight:biped/combat/sword_dual_auto1",
+      "epicfight:biped/combat/sword_dual_auto2",
+      "epicfight:biped/combat/sword_dual_auto3",
+      "epicfight:biped/combat/dagger_dual_auto4",
+      "epicfight:biped/combat/sword_dual_dash",
+      "epicfight:biped/combat/sword_dual_airslash"
+    ]
+  },
+  "innate_skills": {
+    "one_hand": "epicfight:sweeping_edge",
+    "two_hand": "epicfight:dancing_edge"
+  },
+  "livingmotion_modifier": {
+    "one_hand": {
+      "block": "epicfight:biped/skill/guard_sword"
+    },
+    "two_hand": {
+      "idle": "epicfight:biped/living/hold_dual",
+      "walk": "epicfight:biped/living/walk_twohand",
+      "run": "epicfight:biped/living/run_dual",
+      "chase": "epicfight:biped/living/run_dual",
+      "block": "epicfight:biped/skill/guard_dualsword"
+    }
+  },
+  "styles": {
+    "default": "one_hand",
+    "cases": [
+      {
+        "conditions": [
+          {
+            "predicate": "epicfight:offhand_item_category",
+            "category": "sword"
+          }
+        ],
+        "style": "two_hand"
+      }
+    ]
+  }
+}
