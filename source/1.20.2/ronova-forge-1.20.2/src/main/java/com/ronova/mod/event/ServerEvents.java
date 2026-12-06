@@ -7,6 +7,7 @@ import com.ronova.mod.item.RonovaArmorItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -18,13 +19,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -33,10 +32,21 @@ import java.util.Map;
 
 @Mod.EventBusSubscriber(modid = RonovaMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ServerEvents {
+    /**
+     * Pure Mage rule: Ronova does NOT melee attack at all when wearing full 4/4 armor.
+     * Left-clicking an entity with an empty hand fires a skillshot Eye Bolt instead of punching.
+     */
     @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
-        if (!event.getEntity().level().isClientSide && event.getEntity() instanceof ServerPlayer sp) {
-            RonovaAbilities.captureAttackScale(sp);
+        if (RonovaAbilities.hasFullArmorSet(event.getEntity())) {
+            event.setCanceled(true);
+            if (!event.getEntity().level().isClientSide && event.getEntity() instanceof ServerPlayer sp) {
+                if (sp.getMainHandItem().isEmpty()) {
+                    RonovaAbilities.activateBasicEyeBolt(sp);
+                } else {
+                    RonovaAbilities.notifyNoMeleeAllowed(sp);
+                }
+            }
         }
     }
 
@@ -66,7 +76,15 @@ public class ServerEvents {
     @SubscribeEvent
     public static void onLivingAttack(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide) return;
+
         if (event.getSource().getEntity() instanceof LivingEntity attacker && RonovaAbilities.isStunned(attacker)) {
+            event.setCanceled(true);
+            return;
+        }
+        // Block any direct melee attack while wearing full 4/4 Ronova armor
+        if (event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
+                && RonovaAbilities.hasFullArmorSet(attacker)) {
             event.setCanceled(true);
             return;
         }
@@ -80,24 +98,13 @@ public class ServerEvents {
     public static void onLivingHeal(LivingHealEvent event) {
         LivingEntity entity = event.getEntity();
         if (!entity.level().isClientSide && RonovaAbilities.isEroded(entity)) {
-            event.setAmount(event.getAmount() * 0.60F); // -40% healing
+            event.setAmount(event.getAmount() * 0.55F); // -45% healing
         }
     }
 
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide) return;
-
-        // Unarmed Shade of Death melee strike (only with full 4/4 Ronova armor & empty hand)
-        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker
-                && event.getSource().getEntity() == attacker) {
-            float bonus = RonovaAbilities.getUnarmedBonusDamage(attacker, event.getEntity());
-            if (bonus > 0.0F) {
-                event.setAmount(event.getAmount() + bonus);
-            } else if (RonovaAbilities.hasFullArmorSet(attacker)) {
-                RonovaAbilities.tryThresholdExecution(attacker, event.getEntity());
-            }
-        }
 
         if (event.getEntity() instanceof ServerPlayer player) {
             if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {

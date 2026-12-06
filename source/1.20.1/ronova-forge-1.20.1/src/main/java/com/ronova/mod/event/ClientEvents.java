@@ -2,6 +2,7 @@ package com.ronova.mod.event;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.ronova.mod.RonovaMod;
+import com.ronova.mod.ability.RonovaAbilities;
 import com.ronova.mod.block.ModBlockEntities;
 import com.ronova.mod.client.CrimsonEyeProjectileRenderer;
 import com.ronova.mod.client.CrimsonRiftRenderer;
@@ -21,6 +22,7 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -86,6 +88,14 @@ public class ClientEvents {
             }
             while (RIFT_KEY.consumeClick()) {
                 ModMessages.sendToServer(new AbilityPacket(2));
+            }
+        }
+
+        @SubscribeEvent
+        public static void onLeftClickEmpty(PlayerInteractEvent.LeftClickEmpty event) {
+            if (RonovaAbilities.hasFullArmorSet(event.getEntity())
+                    && event.getEntity().getMainHandItem().isEmpty()) {
+                ModMessages.sendToServer(new AbilityPacket(3));
             }
         }
 
