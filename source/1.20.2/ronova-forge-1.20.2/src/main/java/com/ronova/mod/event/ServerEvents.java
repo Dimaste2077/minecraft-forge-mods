@@ -4,7 +4,6 @@ import com.ronova.mod.RonovaMod;
 import com.ronova.mod.ability.RonovaAbilities;
 import com.ronova.mod.item.ModItems;
 import com.ronova.mod.item.RonovaArmorItem;
-import com.ronova.mod.item.TuonetarGazeItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -25,7 +24,6 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -78,27 +76,29 @@ public class ServerEvents {
         }
     }
 
-    // Allow Q Burst (Shift + Right-Click) even if stunned by another mod
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public static void onStunnedRightClickForBurst(PlayerInteractEvent.RightClickItem event) {
-        if (!event.isCanceled() || event.getEntity().level().isClientSide) return;
-        if (event.getEntity() instanceof ServerPlayer player
-                && player.isShiftKeyDown()
-                && event.getItemStack().is(ModItems.TUONETAR_GAZE.get())) {
-            RonovaAbilities.activateDeathEdict(player);
-        }
-    }
-
     @SubscribeEvent
     public static void onLivingHeal(LivingHealEvent event) {
         LivingEntity entity = event.getEntity();
         if (!entity.level().isClientSide && RonovaAbilities.isEroded(entity)) {
-            event.setAmount(event.getAmount() * 0.5F);
+            event.setAmount(event.getAmount() * 0.60F); // -40% healing
         }
     }
 
     @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
+        if (event.getEntity().level().isClientSide) return;
+
+        // Unarmed Shade of Death melee strike (only with full 4/4 Ronova armor & empty hand)
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker
+                && event.getSource().getEntity() == attacker) {
+            float bonus = RonovaAbilities.getUnarmedBonusDamage(attacker, event.getEntity());
+            if (bonus > 0.0F) {
+                event.setAmount(event.getAmount() + bonus);
+            } else if (RonovaAbilities.hasFullArmorSet(attacker)) {
+                RonovaAbilities.tryThresholdExecution(attacker, event.getEntity());
+            }
+        }
+
         if (event.getEntity() instanceof ServerPlayer player) {
             if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 int pieces = RonovaAbilities.countRonovaArmorPieces(player);
@@ -109,24 +109,11 @@ public class ServerEvents {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLivingDamage(LivingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player
-                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            float effective = player.getHealth() + player.getAbsorptionAmount();
-            if (event.getAmount() >= effective && RonovaAbilities.tryTriggerCurseOfImmortality(player)) {
-                event.setCanceled(true);
-            }
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player
-                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            if (RonovaAbilities.tryTriggerCurseOfImmortality(player)) {
-                event.setCanceled(true);
-            }
+        if (event.getEntity().level().isClientSide) return;
+        if (event.getSource().getEntity() instanceof ServerPlayer killer) {
+            RonovaAbilities.onKillWithFullSet(killer, event.getEntity());
         }
     }
 
@@ -185,7 +172,6 @@ public class ServerEvents {
     }
 
     private static boolean isRonovaGear(ItemStack stack) {
-        return !stack.isEmpty()
-                && (stack.getItem() instanceof TuonetarGazeItem || stack.getItem() instanceof RonovaArmorItem);
+        return !stack.isEmpty() && stack.getItem() instanceof RonovaArmorItem;
     }
 }

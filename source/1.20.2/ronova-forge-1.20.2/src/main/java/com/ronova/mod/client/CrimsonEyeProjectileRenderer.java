@@ -17,7 +17,7 @@ import org.joml.Matrix4f;
 
 public class CrimsonEyeProjectileRenderer extends EntityRenderer<CrimsonEyeProjectileEntity> {
     private static final ResourceLocation TEXTURE =
-            new ResourceLocation(RonovaMod.MODID, "textures/item/tuonetar_gaze.png");
+            new ResourceLocation(RonovaMod.MODID, "textures/entity/crimson_eye.png");
 
     public CrimsonEyeProjectileRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -30,7 +30,7 @@ public class CrimsonEyeProjectileRenderer extends EntityRenderer<CrimsonEyeProje
         poseStack.translate(0.0D, 0.22D, 0.0D);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        float scale = entity.isFromBoss() ? 0.85F : 0.65F;
+        float scale = entity.isFromBoss() ? 0.90F : 0.70F;
         poseStack.scale(scale, scale, scale);
 
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));

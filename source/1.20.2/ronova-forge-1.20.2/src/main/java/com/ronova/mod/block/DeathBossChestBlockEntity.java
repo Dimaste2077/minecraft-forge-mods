@@ -24,6 +24,9 @@ import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class DeathBossChestBlockEntity extends BlockEntity {
     private static final DustParticleOptions CRIMSON_DUST =
             new DustParticleOptions(new Vector3f(0.92F, 0.10F, 0.22F), 1.5F);
@@ -42,11 +45,10 @@ public class DeathBossChestBlockEntity extends BlockEntity {
     }
 
     public static ItemStack getRewardByIndex(int index) {
-        Item item = switch (Math.floorMod(index, 5)) {
-            case 0 -> ModItems.TUONETAR_GAZE.get();
-            case 1 -> ModItems.RONOVA_HELMET.get();
-            case 2 -> ModItems.RONOVA_CHESTPLATE.get();
-            case 3 -> ModItems.RONOVA_LEGGINGS.get();
+        Item item = switch (Math.floorMod(index, 4)) {
+            case 0 -> ModItems.RONOVA_HELMET.get();
+            case 1 -> ModItems.RONOVA_CHESTPLATE.get();
+            case 2 -> ModItems.RONOVA_LEGGINGS.get();
             default -> ModItems.RONOVA_BOOTS.get();
         };
         return new ItemStack(item);
@@ -63,24 +65,41 @@ public class DeathBossChestBlockEntity extends BlockEntity {
     public void startRoulette(Level level, BlockPos pos, BlockState state, @Nullable Player player) {
         this.spinTicks = 1;
         this.winningIndex = rollRewardWithPity(level, player);
-        this.displayIndex = level.random.nextInt(5);
+        this.displayIndex = level.random.nextInt(4);
         level.setBlock(pos, state.setValue(DeathBossChestBlock.STATE, 1), 3);
         level.playSound(null, pos, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 1.0F, 0.72F);
         level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.85F, 1.25F);
         syncToClients(level, pos, state.setValue(DeathBossChestBlock.STATE, 1));
     }
 
-    private static boolean isWearingFullRonovaArmor(@Nullable Player player) {
-        if (player == null) return false;
-        return player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.RONOVA_HELMET.get())
-                && player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.RONOVA_CHESTPLATE.get())
-                && player.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.RONOVA_LEGGINGS.get())
-                && player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.RONOVA_BOOTS.get());
-    }
-
     private static int rollRewardWithPity(Level level, @Nullable Player player) {
         if (player == null) {
-            return level.random.nextInt(5);
+            return level.random.nextInt(4);
+        }
+
+        // Prioritize armor pieces the player does not currently wear or carry
+        List<Integer> missing = new ArrayList<>();
+        Item[] armorOrder = new Item[]{
+                ModItems.RONOVA_HELMET.get(),
+                ModItems.RONOVA_CHESTPLATE.get(),
+                ModItems.RONOVA_LEGGINGS.get(),
+                ModItems.RONOVA_BOOTS.get()
+        };
+        EquipmentSlot[] slots = new EquipmentSlot[]{
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        };
+        for (int i = 0; i < 4; i++) {
+            boolean hasEquipped = player.getItemBySlot(slots[i]).is(armorOrder[i]);
+            boolean hasInInv = false;
+            for (int s = 0; s < player.getInventory().getContainerSize(); s++) {
+                if (player.getInventory().getItem(s).is(armorOrder[i])) {
+                    hasInInv = true;
+                    break;
+                }
+            }
+            if (!hasEquipped && !hasInInv) {
+                missing.add(i);
+            }
         }
 
         CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
@@ -88,13 +107,13 @@ public class DeathBossChestBlockEntity extends BlockEntity {
         int repeatCount = persisted.getInt(TAG_REPEAT_COUNT);
 
         int chosen;
-        if (isWearingFullRonovaArmor(player)) {
-            chosen = 0; // Guarantee Eye of Tuonetar when full armor set is already equipped
-        } else if (lastDrop >= 0 && lastDrop < 5 && repeatCount >= 2) {
-            int pick = level.random.nextInt(4);
+        if (!missing.isEmpty()) {
+            chosen = missing.get(level.random.nextInt(missing.size()));
+        } else if (lastDrop >= 0 && lastDrop < 4 && repeatCount >= 1) {
+            int pick = level.random.nextInt(3);
             chosen = (pick >= lastDrop) ? pick + 1 : pick;
         } else {
-            chosen = level.random.nextInt(5);
+            chosen = level.random.nextInt(4);
         }
 
         if (chosen == lastDrop) {
@@ -121,7 +140,7 @@ public class DeathBossChestBlockEntity extends BlockEntity {
         if (be.spinTicks < 64) {
             int step = be.spinTicks < 30 ? 3 : (be.spinTicks < 50 ? 5 : 8);
             if (be.spinTicks % step == 0) {
-                be.displayIndex = (be.displayIndex + 1) % 5;
+                be.displayIndex = (be.displayIndex + 1) % 4;
                 level.playSound(null, pos, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.BLOCKS,
                         0.6F, 1.15F + (be.spinTicks * 0.01F));
                 be.syncToClients(level, pos, state);

@@ -1,13 +1,9 @@
 package com.ronova.mod.entity;
 
 import com.ronova.mod.ability.RonovaAbilities;
-import com.ronova.mod.block.DeathBossChestBlock;
-import com.ronova.mod.block.ModBlocks;
 import com.ronova.mod.item.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -35,7 +31,6 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -49,7 +44,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ronova, Ruler of Death — fights unarmed using Crimson Rifts, Death Eyes, and Curses.
+ * Ronova, Ruler of Death — fights unarmed using Crimson Sky Rifts, Death Eyes, and Curses.
+ * Drops only Death Realm Key + Tuonetar Ash on death (chest remains solely on the Sanctum altar).
  */
 public class RonovaBossEntity extends Monster {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
@@ -99,7 +95,6 @@ public class RonovaBossEntity extends Monster {
         super(type, level);
         this.xpReward = 9000;
         this.setPersistenceRequired();
-        // Ronova fights without a physical weapon in hand
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -205,12 +200,13 @@ public class RonovaBossEntity extends Monster {
             this.ticksOutOfCombat = 0;
         }
 
-        // Phase 2 transition at <= 55% HP
         if (this.getPhase() == 1 && this.getHealth() <= this.getMaxHealth() * 0.55F && this.attackState == AttackState.NONE) {
             this.entityData.set(DATA_PHASE, 2);
             this.attackState = AttackState.PHASE_TRANSITION;
             this.attackTick = 0;
             this.entityData.set(DATA_CHANNELING, true);
+            sl.addFreshEntity(new CrimsonRiftEntity(sl, this.getX(), this.getY() + 6.5, this.getZ(),
+                    7.5F, true, this.getYRot(), 46));
             for (ServerPlayer sp : this.bossEvent.getPlayers()) {
                 sp.displayClientMessage(Component.translatable("message.ronova.boss_phase2"), true);
             }
@@ -229,11 +225,11 @@ public class RonovaBossEntity extends Monster {
 
         LivingEntity target = this.getTarget();
         if (target != null && target.isAlive()) {
-            chooseNextAttack(target);
+            chooseNextAttack(sl, target);
         }
     }
 
-    private void chooseNextAttack(LivingEntity target) {
+    private void chooseNextAttack(ServerLevel sl, LivingEntity target) {
         double dist = this.distanceTo(target);
         this.attackTick = 0;
         this.attackIndex++;
@@ -260,6 +256,8 @@ public class RonovaBossEntity extends Monster {
                 this.edictZones.add(tp);
                 this.edictZones.add(tp.add(3.5, 0, 0));
                 this.edictZones.add(tp.add(-2.5, 0, 3.0));
+                sl.addFreshEntity(new CrimsonRiftEntity(sl, tp.x, tp.y + 6.0, tp.z,
+                        6.5F, true, this.getYRot(), 40));
             } else {
                 this.attackState = AttackState.P2_FIVE_EYE_FAN;
             }
@@ -385,7 +383,7 @@ public class RonovaBossEntity extends Monster {
                         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, new AABB(z, z).inflate(3.0, 4.0, 3.0))) {
                             if (e != this && e instanceof Player) {
                                 e.hurt(this.damageSources().indirectMagic(this, this), 8.5F);
-                                RonovaAbilities.applyStun(e, 20L); // 1s boss stun
+                                RonovaAbilities.applyStun(e, 20L);
                             }
                         }
                     }
@@ -443,30 +441,19 @@ public class RonovaBossEntity extends Monster {
     }
 
     @Override
+    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        // Only Key + Ash drop on death (chest remains solely on the Sanctum altar)
+        this.spawnAtLocation(new ItemStack(ModItems.DEATH_REALM_KEY.get(), 1));
+        int ashCount = 4 + this.random.nextInt(4);
+        this.spawnAtLocation(new ItemStack(ModItems.TUONETAR_ASH.get(), ashCount));
+    }
+
+    @Override
     public void die(DamageSource cause) {
         super.die(cause);
-        if (!this.level().isClientSide && this.level() instanceof ServerLevel sl) {
+        if (!this.level().isClientSide) {
             this.bossEvent.removeAllPlayers();
-            // Spawn Death Boss Chest at feet / arena center
-            BlockPos chestPos = this.blockPosition();
-            if (!sl.getBlockState(chestPos).canBeReplaced()) {
-                chestPos = chestPos.above();
-            }
-            sl.setBlock(chestPos, ModBlocks.DEATH_BOSS_CHEST.get().defaultBlockState()
-                    .setValue(DeathBossChestBlock.FACING, Direction.SOUTH)
-                    .setValue(DeathBossChestBlock.STATE, 0), 3);
-
-            // Guarantee Key + Ash drops
-            ItemEntity keyDrop = new ItemEntity(sl, this.getX(), this.getY() + 0.8, this.getZ(),
-                    new ItemStack(ModItems.DEATH_REALM_KEY.get(), 1));
-            sl.addFreshEntity(keyDrop);
-
-            ItemEntity ashDrop = new ItemEntity(sl, this.getX(), this.getY() + 0.8, this.getZ(),
-                    new ItemStack(ModItems.TUONETAR_ASH.get(), 4 + sl.random.nextInt(4)));
-            sl.addFreshEntity(ashDrop);
-
-            sl.sendParticles(ParticleTypes.END_ROD, this.getX(), this.getY() + 1.0, this.getZ(),
-                    32, 0.7, 0.9, 0.7, 0.1);
         }
     }
 

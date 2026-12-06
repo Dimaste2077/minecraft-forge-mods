@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.network.CustomPayloadEvent;
 
 public class AbilityPacket {
-    private final int abilityId; // 0 = E Gaze, 1 = Q Death Edict, 2 = P Watcher's Rift
+    private final int abilityId; // 0 = Skill 1 [, 1 = Ultimate ], 2 = Skill 2 P
 
     public AbilityPacket(int abilityId) {
         this.abilityId = abilityId;

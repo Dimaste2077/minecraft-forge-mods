@@ -1,6 +1,7 @@
 package com.ronova.mod.ability;
 
 import com.ronova.mod.entity.CrimsonEyeProjectileEntity;
+import com.ronova.mod.entity.CrimsonRiftEntity;
 import com.ronova.mod.item.ModItems;
 import com.ronova.mod.network.HudSyncPacket;
 import com.ronova.mod.network.ModMessages;
@@ -19,7 +20,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -34,17 +34,20 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Ronova's unarmed Shade of Death combat & abilities — all abilities require the full 4/4 Ronova armor set.
+ */
 public class RonovaAbilities {
     private static final String TAG_SHADOW_UNTIL = "ronova_shadow_until";
     private static final String TAG_WINGS_UNTIL = "ronova_wings_until";
     private static final String TAG_SKILL_CD_UNTIL = "ronova_skill_cd_until";
     private static final String TAG_BURST_CD_UNTIL = "ronova_burst_cd_until";
     private static final String TAG_RIFT_CD_UNTIL = "ronova_rift_cd_until";
-    private static final String TAG_PASSIVE_CD_UNTIL = "ronova_curse_passive_cd_until";
+    private static final String TAG_DENIAL_CD_UNTIL = "ronova_denial_cd_until";
     private static final String TAG_LIFESTEAL_CD_UNTIL = "ronova_lifesteal_cd_until";
     private static final String TAG_RIFT_EVADE_UNTIL = "ronova_rift_evade_until";
 
-    // Delayed Q Burst (0.45s telegraph for fair PvP counterplay)
+    // Delayed Q Burst (0.5s telegraph for fair PvP counterplay)
     private static final String TAG_EDICT_AT = "ronova_edict_at";
     private static final String TAG_EDICT_X = "ronova_edict_x";
     private static final String TAG_EDICT_Y = "ronova_edict_y";
@@ -53,6 +56,7 @@ public class RonovaAbilities {
     // Target debuffs & seals
     private static final String TAG_WITHER_MARKS = "ronova_wither_marks";
     private static final String TAG_WITHER_EXPIRY = "ronova_wither_until";
+    private static final String TAG_EXECUTION_CD_UNTIL = "ronova_exec_cd_until";
     public static final String TAG_EROSION_UNTIL = "ronova_erosion_until";
     private static final String TAG_ATK_SCALE = "ronova_atk_scale";
     private static final String TAG_ATK_TICK = "ronova_atk_tick";
@@ -65,19 +69,14 @@ public class RonovaAbilities {
     private static final int SKILL_CD_TICKS = 10 * 20;   // 10s
     private static final int BURST_CD_TICKS = 22 * 20;   // 22s
     private static final int RIFT_CD_TICKS = 8 * 20;     // 8s
-    private static final int PASSIVE_CD_TICKS = 240 * 20; // 4 minutes
+    private static final int DENIAL_CD_TICKS = 35 * 20;  // 35s
 
     private static final DustParticleOptions CRIMSON_DUST =
             new DustParticleOptions(new Vector3f(0.88F, 0.06F, 0.16F), 1.45F);
     private static final DustParticleOptions GOLD_EYE_DUST =
-            new DustParticleOptions(new Vector3f(1.0F, 0.76F, 0.25F), 1.35F);
+            new DustParticleOptions(new Vector3f(1.0F, 0.78F, 0.25F), 1.35F);
     private static final DustParticleOptions VOID_BLACK_DUST =
             new DustParticleOptions(new Vector3f(0.10F, 0.04F, 0.08F), 1.55F);
-
-    public static boolean isHoldingRelic(Player player) {
-        return player.getMainHandItem().is(ModItems.TUONETAR_GAZE.get())
-                || player.getOffhandItem().is(ModItems.TUONETAR_GAZE.get());
-    }
 
     public static boolean hasFullArmorSet(LivingEntity entity) {
         return entity.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.RONOVA_HELMET.get())
@@ -109,61 +108,130 @@ public class RonovaAbilities {
         data.putLong(TAG_ATK_TICK, player.level().getGameTime());
     }
 
+    public static float getCapturedAttackScale(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        long now = player.level().getGameTime();
+        return (now - data.getLong(TAG_ATK_TICK) <= 1L)
+                ? data.getFloat(TAG_ATK_SCALE)
+                : player.getAttackStrengthScale(0.5F);
+    }
+
     /**
-     * Full-set passive: Curse of Immortality (4m CD)
-     * On lethal hit -> revives with 5 HP + 4 Absorption, knocks enemies back and stuns 1.5s.
+     * Unique Passive (4/4 Armor): "Law of Inevitability" — Eye of Denial
+     * When HP drops below 35% (and wearer survives), grants +6 Absorption (6s), Speed II (3s),
+     * clears Slowness/Wither, and pushes enemies away without acting as a totem revive clone.
      */
-    public static boolean tryTriggerCurseOfImmortality(ServerPlayer player) {
-        if (!hasFullArmorSet(player)) {
-            return false;
+    public static void tryTriggerEyeOfDenial(ServerPlayer player) {
+        if (!hasFullArmorSet(player) || !player.isAlive()) {
+            return;
+        }
+        if (player.getHealth() > player.getMaxHealth() * 0.35F) {
+            return;
         }
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         CompoundTag data = player.getPersistentData();
-        if (now < data.getLong(TAG_PASSIVE_CD_UNTIL)) {
-            return false;
+        if (now < data.getLong(TAG_DENIAL_CD_UNTIL)) {
+            return;
         }
 
-        data.putLong(TAG_PASSIVE_CD_UNTIL, now + PASSIVE_CD_TICKS);
-
-        clearNegativeEffectsAndStuns(player);
-        player.setHealth(5.0F);
-        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 4.0F));
-        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1));
+        data.putLong(TAG_DENIAL_CD_UNTIL, now + DENIAL_CD_TICKS);
+        player.removeEffect(MobEffects.WITHER);
+        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 6.0F));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 1, false, false));
 
         Vec3 pos = player.position();
-        level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE,
-                SoundSource.PLAYERS, 1.0F, 0.72F);
-        level.playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN,
-                SoundSource.PLAYERS, 0.65F, 1.35F);
+        CrimsonRiftEntity rift = new CrimsonRiftEntity(level, pos.x, pos.y + 3.2, pos.z,
+                3.2F, true, player.getYRot(), 24);
+        level.addFreshEntity(rift);
 
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, pos.x, pos.y + 1.0, pos.z, 30, 0.55, 0.8, 0.55, 0.30);
-        spawnCrimsonRing(level, pos.add(0, 0.5, 0), 2.5, 24);
-        spawnCrimsonRing(level, pos.add(0, 0.8, 0), 4.8, 36);
+        spawnCrimsonRing(level, pos.add(0, 0.6, 0), 3.4, 28);
+        level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+                SoundSource.PLAYERS, 0.9F, 0.72F);
 
-        AABB area = player.getBoundingBox().inflate(5.0);
+        AABB area = player.getBoundingBox().inflate(3.5);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area)) {
             if (target == player || !target.isAlive()) continue;
             Vec3 push = target.position().subtract(pos);
             Vec3 horiz = new Vec3(push.x, 0.0, push.z);
             horiz = horiz.lengthSqr() < 0.001 ? new Vec3(1.0, 0.0, 0.0) : horiz.normalize();
-            target.setDeltaMovement(horiz.scale(1.25).add(0.0, 0.38, 0.0));
+            target.setDeltaMovement(horiz.scale(1.15).add(0.0, 0.32, 0.0));
             target.hurtMarked = true;
-            applyStun(target, 30L); // 1.5s stun
+            target.getPersistentData().putLong(TAG_EROSION_UNTIL, now + 80L);
         }
 
-        player.displayClientMessage(Component.translatable("message.ronova.curse_revive"), true);
+        player.displayClientMessage(Component.translatable("message.ronova.eye_denial"), true);
         syncHud(player);
-        return true;
     }
 
     /**
-     * E Skill: Gaze of the Crimson Rift (10s CD)
-     * Fires a crimson rift beam up to 16 blocks, deals 6.5 damage, applies 2 Wither Seals,
-     * applies Erosion (-50% enemy healing for 4s), and activates Shadow Stance (7s).
+     * Unique Passive (4/4 Armor): Threshold Harvest — Execution (<40% HP) & Soul Drain on Kill
+     */
+    public static void tryThresholdExecution(ServerPlayer player, LivingEntity target) {
+        if (!hasFullArmorSet(player) || target == null || !target.isAlive() || target == player) {
+            return;
+        }
+        if (target.getHealth() > target.getMaxHealth() * 0.40F) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        CompoundTag td = target.getPersistentData();
+        if (now < td.getLong(TAG_EXECUTION_CD_UNTIL)) {
+            return;
+        }
+        td.putLong(TAG_EXECUTION_CD_UNTIL, now + 80L); // 4s per-target CD
+
+        Vec3 p = target.position().add(0, target.getBbHeight() * 0.5, 0);
+        level.sendParticles(GOLD_EYE_DUST, p.x, p.y, p.z, 14, 0.3, 0.3, 0.3, 0.03);
+        level.sendParticles(CRIMSON_DUST, p.x, p.y, p.z, 10, 0.25, 0.25, 0.25, 0.02);
+        level.playSound(null, target.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT,
+                SoundSource.PLAYERS, 0.85F, 0.72F);
+
+        target.invulnerableTime = 0;
+        target.hurt(player.damageSources().indirectMagic(player, player), 3.5F);
+    }
+
+    public static void onKillWithFullSet(ServerPlayer player, LivingEntity victim) {
+        if (!hasFullArmorSet(player) || victim == player) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        CompoundTag data = player.getPersistentData();
+
+        player.heal(6.0F);
+        // Reduce active ability cooldowns by 4s (80 ticks)
+        reduceCooldown(data, TAG_SKILL_CD_UNTIL, now, 80L);
+        reduceCooldown(data, TAG_BURST_CD_UNTIL, now, 80L);
+        reduceCooldown(data, TAG_RIFT_CD_UNTIL, now, 80L);
+
+        Vec3 vp = victim.position().add(0, 0.8, 0);
+        level.sendParticles(CRIMSON_DUST, vp.x, vp.y, vp.z, 16, 0.35, 0.4, 0.35, 0.04);
+        level.sendParticles(GOLD_EYE_DUST, player.getX(), player.getY() + 1.1, player.getZ(),
+                10, 0.3, 0.4, 0.3, 0.02);
+        level.playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE,
+                SoundSource.PLAYERS, 1.0F, 0.85F);
+        syncHud(player);
+    }
+
+    private static void reduceCooldown(CompoundTag data, String key, long now, long ticks) {
+        long until = data.getLong(key);
+        if (until > now) {
+            data.putLong(key, Math.max(now, until - ticks));
+        }
+    }
+
+    /**
+     * Ability 1 (Key [, 10s CD): Gaze of the Crimson Rift — requires 4/4 armor, NO weapon needed.
+     * Opens a vertical Crimson Eye Rift in front of Ronova and fires a 16-block piercing gaze beam.
      */
     public static void activateCrimsonRiftGaze(ServerPlayer player) {
-        if (!isHoldingRelic(player)) return;
+        if (!hasFullArmorSet(player)) {
+            player.displayClientMessage(Component.translatable("message.ronova.need_armor"), true);
+            return;
+        }
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         CompoundTag data = player.getPersistentData();
@@ -176,6 +244,13 @@ public class RonovaAbilities {
 
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle().normalize();
+
+        // Spawn vertical Crimson Eye Rift right in front of the caster
+        Vec3 riftPos = eye.add(look.scale(1.65));
+        CrimsonRiftEntity rift = new CrimsonRiftEntity(level, riftPos.x, riftPos.y, riftPos.z,
+                2.3F, false, player.getYRot(), 24);
+        level.addFreshEntity(rift);
+
         Vec3 end = eye.add(look.scale(16.0));
         HitResult blockHit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (blockHit.getType() != HitResult.Type.MISS) {
@@ -186,10 +261,10 @@ public class RonovaAbilities {
         Set<UUID> hitIds = new HashSet<>();
         List<LivingEntity> victims = new ArrayList<>();
 
-        for (double d = 1.0; d <= maxDist; d += 0.85) {
+        for (double d = 1.4; d <= maxDist; d += 0.75) {
             Vec3 p = eye.add(look.scale(d));
+            level.sendParticles(CRIMSON_DUST, p.x, p.y, p.z, 2, 0.09, 0.09, 0.09, 0.0);
             if (((int) (d * 2)) % 2 == 0) {
-                level.sendParticles(CRIMSON_DUST, p.x, p.y, p.z, 2, 0.08, 0.08, 0.08, 0.0);
                 level.sendParticles(GOLD_EYE_DUST, p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.0);
             }
             AABB box = new AABB(p, p).inflate(1.35);
@@ -200,8 +275,7 @@ public class RonovaAbilities {
             }
         }
 
-        // Small rift burst at impact point
-        spawnCrimsonRing(level, end, 2.2, 20);
+        spawnCrimsonRing(level, end, 2.5, 22);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(end, end).inflate(3.2))) {
             if (e != player && e.isAlive() && hitIds.add(e.getUUID())) {
                 victims.add(e);
@@ -209,26 +283,29 @@ public class RonovaAbilities {
         }
 
         for (LivingEntity target : victims) {
-            target.hurt(player.damageSources().indirectMagic(player, player), 6.5F);
+            target.hurt(player.damageSources().indirectMagic(player, player), 7.0F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
-            target.getPersistentData().putLong(TAG_EROSION_UNTIL, now + 80L); // 4s -50% healing
+            target.getPersistentData().putLong(TAG_EROSION_UNTIL, now + 80L); // 4s -40% healing
             applyWitherSeal(player, level, target, 2);
+            tryThresholdExecution(player, target);
         }
 
         level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_STARE,
-                SoundSource.PLAYERS, 0.75F, 0.65F);
+                SoundSource.PLAYERS, 0.8F, 0.65F);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE,
                 SoundSource.PLAYERS, 0.9F, 1.35F);
         syncHud(player);
     }
 
     /**
-     * Q Burst: Edict of the Ruler of Death (22s CD)
-     * 0.45s (9 ticks) warning telegraph -> Sky Crimson Rift executes the zone:
-     * 9.5 damage (+1.5 per Wither Seal), 1.5s stun, grants Crimson Wings (6s Speed + 15% lifesteal).
+     * Ability 3 (Key ], 22s CD): Crimson Sky Rift — Edict of the Ruler of Death (requires 4/4 armor).
+     * Tears open a giant Crimson Sky Rift overhead with 3 watching Ronova Eyes, then executes after 0.5s telegraph.
      */
     public static void activateDeathEdict(ServerPlayer player) {
-        if (!isHoldingRelic(player)) return;
+        if (!hasFullArmorSet(player)) {
+            player.displayClientMessage(Component.translatable("message.ronova.need_armor"), true);
+            return;
+        }
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         CompoundTag data = player.getPersistentData();
@@ -237,44 +314,45 @@ public class RonovaAbilities {
         }
 
         data.putLong(TAG_BURST_CD_UNTIL, now + BURST_CD_TICKS);
-        data.putLong(TAG_WINGS_UNTIL, now + 120L); // 6s Crimson Wings
-
+        data.putLong(TAG_WINGS_UNTIL, now + 120L); // 6s Crimson Eye Wings
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120, 0, false, false));
 
-        // Aim target area up to 10 blocks ahead (grounded or at look point)
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle().normalize();
         Vec3 end = eye.add(look.scale(10.0));
         HitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 center = hit.getType() != HitResult.Type.MISS ? hit.getLocation() : player.position().add(look.x * 5.0, 0.0, look.z * 5.0);
 
-        data.putLong(TAG_EDICT_AT, now + 9L); // 0.45s fair PvP telegraph
+        // Giant Natlan-style Crimson Sky Rift overhead
+        CrimsonRiftEntity skyRift = new CrimsonRiftEntity(level, center.x, center.y + 5.6, center.z,
+                6.2F, true, player.getYRot(), 48);
+        level.addFreshEntity(skyRift);
+
+        data.putLong(TAG_EDICT_AT, now + 10L); // 0.5s fair PvP warning telegraph
         data.putDouble(TAG_EDICT_X, center.x);
         data.putDouble(TAG_EDICT_Y, center.y);
         data.putDouble(TAG_EDICT_Z, center.z);
 
-        // Telegraph visuals on ground + sky rift
-        spawnCrimsonRing(level, center.add(0, 0.25, 0), 5.5, 36);
-        spawnCrimsonRing(level, center.add(0, 5.2, 0), 3.6, 28);
+        spawnCrimsonRing(level, center.add(0, 0.25, 0), 5.6, 38);
         level.playSound(null, player.blockPosition(), SoundEvents.WITHER_AMBIENT,
-                SoundSource.PLAYERS, 0.85F, 0.65F);
+                SoundSource.PLAYERS, 0.9F, 0.62F);
         syncHud(player);
     }
 
     private static void executeDeathEdict(ServerPlayer player, ServerLevel level, Vec3 center) {
         long now = level.getGameTime();
-        // Sky rift pillars
-        for (int i = 0; i < 3; i++) {
-            double ang = (2.0 * Math.PI * i) / 3.0;
-            Vec3 pillar = center.add(Math.cos(ang) * 2.2, 0.0, Math.sin(ang) * 2.2);
-            for (double y = 0.2; y <= 5.5; y += 0.55) {
-                level.sendParticles(CRIMSON_DUST, pillar.x, pillar.y + y, pillar.z, 2, 0.12, 0.05, 0.12, 0.0);
+        for (int i = 0; i < 5; i++) {
+            double ang = (2.0 * Math.PI * i) / 5.0;
+            double r = i == 0 ? 0.0 : 2.6;
+            Vec3 pillar = center.add(Math.cos(ang) * r, 0.0, Math.sin(ang) * r);
+            for (double y = 0.2; y <= 5.5; y += 0.45) {
+                level.sendParticles(CRIMSON_DUST, pillar.x, pillar.y + y, pillar.z, 2, 0.12, 0.04, 0.12, 0.0);
                 if (((int) (y * 2)) % 2 == 0) {
                     level.sendParticles(GOLD_EYE_DUST, pillar.x, pillar.y + y, pillar.z, 1, 0.06, 0.04, 0.06, 0.0);
                 }
             }
         }
-        spawnCrimsonRing(level, center.add(0, 0.4, 0), 5.8, 42);
+        spawnCrimsonRing(level, center.add(0, 0.4, 0), 5.8, 44);
         level.sendParticles(VOID_BLACK_DUST, center.x, center.y + 1.2, center.z, 35, 2.2, 0.8, 2.2, 0.02);
 
         level.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE,
@@ -294,17 +372,21 @@ public class RonovaAbilities {
 
             target.hurt(player.damageSources().indirectMagic(player, player), dmg);
             target.getPersistentData().putLong(TAG_EROSION_UNTIL, now + 80L);
-            applyStun(target, 30L); // 1.5s stun (with chain cap & immunity)
+            applyStun(target, 30L); // 1.5s stun
+            tryThresholdExecution(player, target);
         }
     }
 
     /**
-     * P Special: Watcher's Rift (8s CD)
-     * Normal press: fires Crimson Eye projectile (4.5 dmg, +1 seal, 4s Glowing).
-     * Shift + P: short 7-block spatial rift dash + 0.25s evasion window.
+     * Ability 2 (Key P, 8s CD): Eyes' Verdict / Threshold Step — requires 4/4 armor, NO weapon needed.
+     * Normal P: launches twin Crimson Eyes from left and right hands (3.5 dmg each, +1 seal, 4s Glowing).
+     * Shift + P: 7-block spatial rift dash with 0.3s phase evasion and origin feather-eye burst.
      */
     public static void activateWatchersRift(ServerPlayer player) {
-        if (!isHoldingRelic(player)) return;
+        if (!hasFullArmorSet(player)) {
+            player.displayClientMessage(Component.translatable("message.ronova.need_armor"), true);
+            return;
+        }
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         CompoundTag data = player.getPersistentData();
@@ -319,10 +401,10 @@ public class RonovaAbilities {
             Vec3 horiz = new Vec3(look.x, 0.0, look.z);
             horiz = horiz.lengthSqr() < 0.001 ? new Vec3(0, 0, 1) : horiz.normalize();
             Vec3 start = player.position();
-            Vec3 dest = start.add(horiz.scale(6.8));
+            Vec3 dest = start.add(horiz.scale(7.0));
 
             HitResult clip = level.clip(new ClipContext(player.getEyePosition(),
-                    player.getEyePosition().add(horiz.scale(6.8)),
+                    player.getEyePosition().add(horiz.scale(7.0)),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             if (clip.getType() != HitResult.Type.MISS) {
                 dest = clip.getLocation().subtract(horiz.scale(0.6));
@@ -334,47 +416,70 @@ public class RonovaAbilities {
                 player.hurtMarked = true;
             }
             player.fallDistance = 0.0F;
-            data.putLong(TAG_RIFT_EVADE_UNTIL, now + 5L); // 0.25s brief rift evasion
+            data.putLong(TAG_RIFT_EVADE_UNTIL, now + 6L); // 0.3s rift phase evasion
 
-            level.sendParticles(VOID_BLACK_DUST, start.x, start.y + 1.0, start.z, 18, 0.35, 0.6, 0.35, 0.02);
+            // Origin crimson-black burst
+            spawnCrimsonRing(level, start.add(0, 0.6, 0), 2.5, 22);
+            level.sendParticles(VOID_BLACK_DUST, start.x, start.y + 1.0, start.z, 20, 0.4, 0.6, 0.4, 0.03);
             level.sendParticles(CRIMSON_DUST, dest.x, dest.y + 1.0, dest.z, 20, 0.35, 0.6, 0.35, 0.02);
             level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
-                    SoundSource.PLAYERS, 0.85F, 1.15F);
+                    SoundSource.PLAYERS, 0.9F, 1.15F);
+
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(start, start).inflate(3.0))) {
+                if (e != player && e.isAlive()) {
+                    e.hurt(player.damageSources().indirectMagic(player, player), 3.0F);
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0));
+                }
+            }
         } else {
-            CrimsonEyeProjectileEntity eye = new CrimsonEyeProjectileEntity(level, player, 4.5F, false);
             Vec3 look = player.getLookAngle().normalize();
-            eye.setPos(player.getX() + look.x * 0.7, player.getEyeY() - 0.1, player.getZ() + look.z * 0.7);
-            eye.shoot(look.x, look.y, look.z, 1.55F, 0.5F);
-            level.addFreshEntity(eye);
+            Vec3 right = look.cross(new Vec3(0, 1, 0));
+            right = right.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : right.normalize();
+            for (int side : new int[]{-1, 1}) {
+                CrimsonEyeProjectileEntity eye = new CrimsonEyeProjectileEntity(level, player, 3.5F, false);
+                Vec3 spawn = new Vec3(player.getX(), player.getEyeY() - 0.12, player.getZ())
+                        .add(look.scale(0.6)).add(right.scale(side * 0.45));
+                Vec3 dir = look.add(right.scale(-side * 0.04)).normalize();
+                eye.setPos(spawn.x, spawn.y, spawn.z);
+                eye.shoot(dir.x, dir.y, dir.z, 1.65F, 0.35F);
+                level.addFreshEntity(eye);
+            }
             level.playSound(null, player.blockPosition(), SoundEvents.BLAZE_SHOOT,
-                    SoundSource.PLAYERS, 0.75F, 1.35F);
+                    SoundSource.PLAYERS, 0.8F, 1.32F);
         }
         syncHud(player);
     }
 
     /**
-     * Relic melee hit: applies 1 Wither Seal; in Shadow Stance, 3 seals trigger Wither Detonation.
+     * Unarmed melee bonus when wearing 4/4 Ronova Armor and hitting with empty hand.
      */
-    public static void onRelicHit(ServerPlayer player, LivingEntity target) {
-        if (target == null || !target.isAlive() || !(player.level() instanceof ServerLevel level)) {
-            return;
+    public static float getUnarmedBonusDamage(ServerPlayer player, LivingEntity target) {
+        if (!hasFullArmorSet(player) || !player.getMainHandItem().isEmpty() || target == null || !target.isAlive()) {
+            return 0.0F;
         }
+        float scale = getCapturedAttackScale(player);
+        if (scale < 0.75F) {
+            return 0.0F;
+        }
+
+        ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         CompoundTag pdata = player.getPersistentData();
-        float scale = (now - pdata.getLong(TAG_ATK_TICK) <= 1L)
-                ? pdata.getFloat(TAG_ATK_SCALE)
-                : player.getAttackStrengthScale(0.5F);
-        if (scale < 0.75F) {
-            return;
-        }
+
+        Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.55, 0);
+        level.sendParticles(CRIMSON_DUST, hitPos.x, hitPos.y, hitPos.z, 8, 0.25, 0.25, 0.25, 0.02);
+        level.sendParticles(GOLD_EYE_DUST, hitPos.x, hitPos.y, hitPos.z, 3, 0.15, 0.15, 0.15, 0.01);
 
         applyWitherSeal(player, level, target, 1);
+        tryThresholdExecution(player, target);
 
-        // Crimson Wings lifesteal (15% capped via internal 0.5s CD)
         if (pdata.getLong(TAG_WINGS_UNTIL) > now && now >= pdata.getLong(TAG_LIFESTEAL_CD_UNTIL)) {
             pdata.putLong(TAG_LIFESTEAL_CD_UNTIL, now + 10L);
             player.heal(1.5F);
         }
+
+        // Total ~9.5 damage with empty fist (vanilla fist 1.0 + 8.5)
+        return 8.5F;
     }
 
     public static void applyWitherSeal(ServerPlayer player, ServerLevel level, LivingEntity target, int amount) {
@@ -397,7 +502,7 @@ public class RonovaAbilities {
 
     private static void triggerWitherDetonation(ServerPlayer player, ServerLevel level, LivingEntity target) {
         Vec3 pos = target.position().add(0, target.getBbHeight() * 0.5, 0);
-        spawnCrimsonRing(level, pos, 1.8, 18);
+        spawnCrimsonRing(level, pos, 2.0, 20);
         level.sendParticles(GOLD_EYE_DUST, pos.x, pos.y, pos.z, 12, 0.3, 0.3, 0.3, 0.03);
         level.playSound(null, target.blockPosition(), SoundEvents.GLASS_BREAK,
                 SoundSource.PLAYERS, 0.85F, 0.68F);
@@ -410,7 +515,7 @@ public class RonovaAbilities {
         CompoundTag pdata = player.getPersistentData();
         if (now >= pdata.getLong(TAG_LIFESTEAL_CD_UNTIL)) {
             pdata.putLong(TAG_LIFESTEAL_CD_UNTIL, now + 14L);
-            player.heal(2.5F);
+            player.heal(2.0F);
         }
     }
 
@@ -419,7 +524,6 @@ public class RonovaAbilities {
         long now = level.getGameTime();
         CompoundTag data = player.getPersistentData();
 
-        // Execute delayed Death Edict Q burst
         long edictAt = data.getLong(TAG_EDICT_AT);
         if (edictAt > 0 && now >= edictAt) {
             data.remove(TAG_EDICT_AT);
@@ -427,12 +531,14 @@ public class RonovaAbilities {
             executeDeathEdict(player, level, center);
         }
 
-        // Full armor set grants Wither immunity
         if (now % 10 == 0 && hasFullArmorSet(player) && player.hasEffect(MobEffects.WITHER)) {
             player.removeEffect(MobEffects.WITHER);
         }
 
-        // Ambient particles when Crimson Wings are active
+        if (player.getHealth() <= player.getMaxHealth() * 0.35F) {
+            tryTriggerEyeOfDenial(player);
+        }
+
         if (data.getLong(TAG_WINGS_UNTIL) > now && now % 3 == 0) {
             Vec3 pos = player.position();
             level.sendParticles(CRIMSON_DUST, pos.x, pos.y + 1.1, pos.z, 3, 0.35, 0.25, 0.35, 0.01);
@@ -448,17 +554,16 @@ public class RonovaAbilities {
         CompoundTag data = player.getPersistentData();
 
         boolean fullSet = hasFullArmorSet(player);
-        int passiveCd = (int) Math.max(0L, (data.getLong(TAG_PASSIVE_CD_UNTIL) - now + 19L) / 20L);
+        int denialCd = (int) Math.max(0L, (data.getLong(TAG_DENIAL_CD_UNTIL) - now + 19L) / 20L);
         float shadowSec = Math.max(0.0F, (data.getLong(TAG_SHADOW_UNTIL) - now) / 20.0F);
         float wingsSec = Math.max(0.0F, (data.getLong(TAG_WINGS_UNTIL) - now) / 20.0F);
         int skillCd = (int) Math.max(0L, (data.getLong(TAG_SKILL_CD_UNTIL) - now + 19L) / 20L);
         int burstCd = (int) Math.max(0L, (data.getLong(TAG_BURST_CD_UNTIL) - now + 19L) / 20L);
         int riftCd = (int) Math.max(0L, (data.getLong(TAG_RIFT_CD_UNTIL) - now + 19L) / 20L);
-        boolean holding = isHoldingRelic(player);
         float stunSec = getOwnStunSec(player);
 
         ModMessages.sendToPlayer(new HudSyncPacket(
-                fullSet, passiveCd, shadowSec, wingsSec, skillCd, burstCd, riftCd, holding, stunSec
+                fullSet, denialCd, shadowSec, wingsSec, skillCd, burstCd, riftCd, stunSec
         ), player);
     }
 

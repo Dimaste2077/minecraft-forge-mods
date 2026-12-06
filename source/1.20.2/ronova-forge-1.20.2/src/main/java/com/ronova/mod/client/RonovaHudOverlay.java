@@ -1,6 +1,7 @@
 package com.ronova.mod.client;
 
-import com.ronova.mod.item.ModItems;
+import com.ronova.mod.ability.RonovaAbilities;
+import com.ronova.mod.item.RonovaArmorItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,24 +19,14 @@ public class RonovaHudOverlay implements IGuiOverlay {
 
     private record HudLine(String text, int color) {}
 
-    private static boolean hasRelicInInventory(Minecraft mc) {
+    private static boolean hasAnyRonovaArmor(Minecraft mc) {
         if (mc.player == null) return false;
-        var inv = mc.player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            if (inv.getItem(i).is(ModItems.TUONETAR_GAZE.get())) {
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            if (mc.player.getItemBySlot(slot).getItem() instanceof RonovaArmorItem) {
                 return true;
             }
         }
-        return mc.player.containerMenu != null
-                && mc.player.containerMenu.getCarried().is(ModItems.TUONETAR_GAZE.get());
-    }
-
-    private static boolean hasFullSetEquipped(Minecraft mc) {
-        if (mc.player == null) return false;
-        return mc.player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.RONOVA_HELMET.get())
-                && mc.player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.RONOVA_CHESTPLATE.get())
-                && mc.player.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.RONOVA_LEGGINGS.get())
-                && mc.player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.RONOVA_BOOTS.get());
+        return false;
     }
 
     @Override
@@ -46,9 +37,9 @@ public class RonovaHudOverlay implements IGuiOverlay {
             return;
         }
 
-        boolean hasRelic = hasRelicInInventory(mc);
-        boolean hasFullSet = hasFullSetEquipped(mc);
-        if (!hasRelic && !hasFullSet) {
+        boolean hasFullSet = RonovaAbilities.hasFullArmorSet(mc.player);
+        boolean hasAnyPiece = hasFullSet || hasAnyRonovaArmor(mc);
+        if (!hasAnyPiece) {
             System.setProperty("ronova.hud.bottom", "0");
             renderStunHudIfNeeded(mc, graphics);
             return;
@@ -58,24 +49,13 @@ public class RonovaHudOverlay implements IGuiOverlay {
         List<HudLine> lines = new ArrayList<>();
 
         if (!hasFullSet) {
-            lines.add(new HudLine("Прокл. Бессмертия: Неакт.", 0x9A9AA6));
-        } else if (ClientHudState.passiveCdSec > 0) {
-            int mins = ClientHudState.passiveCdSec / 60;
-            int secs = ClientHudState.passiveCdSec % 60;
-            lines.add(new HudLine(String.format(Locale.US, "Прокл. Бессмертия: КД %d:%02d", mins, secs), 0xFFB347));
+            lines.add(new HudLine("Власть Роновы: нужен полный сет (4/4)", 0x9A9AA6));
         } else {
-            lines.add(new HudLine("Прокл. Бессмертия: Готово", 0xFF4B5C));
-        }
-
-        boolean showSkills = hasRelic
-                || ClientHudState.holdingRelic
-                || ClientHudState.shadowSec > 0.05F
-                || ClientHudState.wingsSec > 0.05F
-                || ClientHudState.skillCdSec > 0
-                || ClientHudState.burstCdSec > 0
-                || ClientHudState.riftCdSec > 0;
-
-        if (showSkills) {
+            if (ClientHudState.denialCdSec > 0) {
+                lines.add(new HudLine("Око Отрицания: КД " + ClientHudState.denialCdSec + "с", 0xFFB347));
+            } else {
+                lines.add(new HudLine("Закон Неотвратимости: Активен", 0xFF4B5C));
+            }
             if (ClientHudState.shadowSec > 0.05F) {
                 lines.add(new HudLine(String.format(Locale.US, "Тень Туонетар: %.1fс", ClientHudState.shadowSec), 0xFF6B7A));
             }
@@ -83,14 +63,14 @@ public class RonovaHudOverlay implements IGuiOverlay {
                 lines.add(new HudLine(String.format(Locale.US, "Крылья Смерти: %.1fс", ClientHudState.wingsSec), 0xFFD060));
             }
             lines.add(ClientHudState.skillCdSec > 0
-                    ? new HudLine("[ (Взгляд Разлома): " + ClientHudState.skillCdSec + "с", 0xD4A276)
-                    : new HudLine("[ (Взгляд Разлома): Готово", 0x9EE493));
+                    ? new HudLine("[ (Взор Разлома): " + ClientHudState.skillCdSec + "с", 0xD4A276)
+                    : new HudLine("[ (Взор Разлома): Готово", 0x9EE493));
             lines.add(ClientHudState.burstCdSec > 0
-                    ? new HudLine("] (Эдикт Смерти): " + ClientHudState.burstCdSec + "с", 0xD4A276)
-                    : new HudLine("] (Эдикт Смерти): Готово", 0x9EE493));
+                    ? new HudLine("] (Небесный Эдикт): " + ClientHudState.burstCdSec + "с", 0xD4A276)
+                    : new HudLine("] (Небесный Эдикт): Готово", 0x9EE493));
             lines.add(ClientHudState.riftCdSec > 0
-                    ? new HudLine("P (Око Наблюдения): " + ClientHudState.riftCdSec + "с", 0xD4A276)
-                    : new HudLine("P (Око Наблюдения): Готово", 0x9EE493));
+                    ? new HudLine("P (Приговор Очей): " + ClientHudState.riftCdSec + "с", 0xD4A276)
+                    : new HudLine("P (Приговор Очей): Готово", 0x9EE493));
         }
 
         int x = 10;

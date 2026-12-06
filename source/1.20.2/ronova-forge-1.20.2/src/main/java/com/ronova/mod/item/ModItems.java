@@ -38,13 +38,6 @@ public class ModItems {
     public static final RegistryObject<Item> TRAINING_DUMMY = ITEMS.register("training_dummy",
             () -> new TrainingDummyItem(new Item.Properties().stacksTo(16)));
 
-    public static final RegistryObject<Item> TUONETAR_GAZE = ITEMS.register("tuonetar_gaze",
-            () -> new TuonetarGazeItem(new Item.Properties()
-                    .stacksTo(1)
-                    .durability(2500)
-                    .rarity(Rarity.EPIC)
-                    .fireResistant()));
-
     public static final ArmorMaterial RONOVA_ARMOR_MATERIAL = new ArmorMaterial() {
         private static final int[] BASE_DURABILITY = {13, 15, 16, 11};
         private static final int[] DEFENSE = {6, 10, 12, 6};

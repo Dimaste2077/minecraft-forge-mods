@@ -427,14 +427,6 @@ public class JuggernautBossEntity extends Monster {
             int shards = 3 + this.random.nextInt(3);
             this.spawnAtLocation(new ItemStack(ModItems.JUGGERNAUT_ESSENCE.get(), shards));
             this.spawnAtLocation(new ItemStack(ModItems.JUGGERNAUT_KEY.get(), 1));
-
-            // Place trophy chest if there's air right above ground
-            BlockPos chestPos = this.blockPosition();
-            if (level.getBlockState(chestPos).canBeReplaced()) {
-                level.setBlock(chestPos, ModBlocks.JUGGERNAUT_BOSS_CHEST.get().defaultBlockState()
-                        .setValue(JuggernautBossChestBlock.FACING, Direction.SOUTH)
-                        .setValue(JuggernautBossChestBlock.STATE, 0), 3);
-            }
         }
     }
 

@@ -26,6 +26,14 @@ public class ModEntities {
                     .updateInterval(2)
                     .build("crimson_eye_projectile"));
 
+    public static final RegistryObject<EntityType<CrimsonRiftEntity>> CRIMSON_RIFT =
+            ENTITY_TYPES.register("crimson_rift", () -> EntityType.Builder.<CrimsonRiftEntity>of(
+                            CrimsonRiftEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(64)
+                    .updateInterval(10)
+                    .build("crimson_rift"));
+
     public static final RegistryObject<EntityType<RonovaBossEntity>> RONOVA_BOSS =
             ENTITY_TYPES.register("ronova_boss", () -> EntityType.Builder.<RonovaBossEntity>of(
                             RonovaBossEntity::new, MobCategory.MONSTER)

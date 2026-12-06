@@ -39,7 +39,6 @@ public class RonovaMod {
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
-            event.accept(ModItems.TUONETAR_GAZE.get());
             event.accept(ModItems.RONOVA_HELMET.get());
             event.accept(ModItems.RONOVA_CHESTPLATE.get());
             event.accept(ModItems.RONOVA_LEGGINGS.get());

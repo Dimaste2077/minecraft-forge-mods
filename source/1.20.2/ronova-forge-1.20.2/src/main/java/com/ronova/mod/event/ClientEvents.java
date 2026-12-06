@@ -4,9 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.ronova.mod.RonovaMod;
 import com.ronova.mod.block.ModBlockEntities;
 import com.ronova.mod.client.CrimsonEyeProjectileRenderer;
+import com.ronova.mod.client.CrimsonRiftRenderer;
 import com.ronova.mod.client.DeathBossChestRenderer;
 import com.ronova.mod.client.RonovaBossRenderer;
 import com.ronova.mod.client.RonovaHudOverlay;
+import com.ronova.mod.client.RonovaPlayerWingsRenderer;
 import com.ronova.mod.entity.ModEntities;
 import com.ronova.mod.network.AbilityPacket;
 import com.ronova.mod.network.ModMessages;
@@ -17,6 +19,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -57,6 +60,7 @@ public class ClientEvents {
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerEntityRenderer(ModEntities.TRAINING_DUMMY.get(), ArmorStandRenderer::new);
             event.registerEntityRenderer(ModEntities.CRIMSON_EYE_PROJECTILE.get(), CrimsonEyeProjectileRenderer::new);
+            event.registerEntityRenderer(ModEntities.CRIMSON_RIFT.get(), CrimsonRiftRenderer::new);
             event.registerEntityRenderer(ModEntities.RONOVA_BOSS.get(), RonovaBossRenderer::new);
             event.registerBlockEntityRenderer(ModBlockEntities.DEATH_BOSS_CHEST.get(), DeathBossChestRenderer::new);
         }
@@ -83,6 +87,11 @@ public class ClientEvents {
             while (RIFT_KEY.consumeClick()) {
                 ModMessages.sendToServer(new AbilityPacket(2));
             }
+        }
+
+        @SubscribeEvent
+        public static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
+            RonovaPlayerWingsRenderer.onRenderPlayerPost(event);
         }
     }
 }

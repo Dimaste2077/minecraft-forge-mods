@@ -1,5 +1,0 @@
-# Eye of Tuonetar Material
-newmtl eye_mat
-Ka 1.0 1.0 1.0
-Kd 1.0 1.0 1.0
-map_Kd ronova:item/tuonetar_gaze_3d
