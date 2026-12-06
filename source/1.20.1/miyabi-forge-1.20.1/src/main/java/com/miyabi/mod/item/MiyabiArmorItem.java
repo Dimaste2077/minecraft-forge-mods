@@ -36,9 +36,9 @@ public class MiyabiArmorItem extends ArmorItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        if (this.type == Type.HELMET) {
-            consumer.accept(com.miyabi.mod.client.MiyabiClientArmor.getHelmetExtensions());
-        }
+        // Note: ArmorItem initializes Item before setting this.type, so do not check this.type here!
+        // MiyabiClientArmor returns MiyabiHelmetModel only when slot == EquipmentSlot.HEAD.
+        consumer.accept(com.miyabi.mod.client.MiyabiClientArmor.getHelmetExtensions());
     }
 
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
