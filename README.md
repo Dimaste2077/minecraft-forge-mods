@@ -16,10 +16,10 @@
 | --- | --- | --- | --- | --- |
 | `arlecchino` | Arlecchino - Crimson Moon's Semblance | `1.0.0` | [jar](./1.20.1/arlecchino-1.0.0.jar) / [src](./source/1.20.1/arlecchino-forge-1.20.1) | [jar](./1.20.2/arlecchino-1.0.0.jar) / [src](./source/1.20.2/arlecchino-forge-1.20.2) |
 | `doomslayer` | Doom Slayer - Crucible | `1.0.0` | [jar](./1.20.1/doomslayer-1.0.0.jar) / [src](./source/1.20.1/doomslayer-forge-1.20.1) | [jar](./1.20.2/doomslayer-1.0.0.jar) / [src](./source/1.20.2/doomslayer-forge-1.20.2) |
-| `juggernaut` | Juggernaut - Blade of the Isle | `1.0.0` | [jar](./1.20.1/juggernaut-1.0.0.jar) / [src](./source/1.20.1/juggernaut-forge-1.20.1) | [jar](./1.20.2/juggernaut-1.0.0.jar) / [src](./source/1.20.2/juggernaut-forge-1.20.2) |
+| `juggernaut` | Juggernaut - Blade of the Isle | `1.0.1` | [jar](./1.20.1/juggernaut-1.0.1.jar) / [src](./source/1.20.1/juggernaut-forge-1.20.1) | [jar](./1.20.2/juggernaut-1.0.1.jar) / [src](./source/1.20.2/juggernaut-forge-1.20.2) |
 | `raidenshogun` | Raiden Shogun - Musou Isshin | `1.0.0` | [jar](./1.20.1/raidenshogun-1.0.0.jar) / [src](./source/1.20.1/raiden-shogun-forge-1.20.1) | [jar](./1.20.2/raidenshogun-1.0.0.jar) / [src](./source/1.20.2/raiden-shogun-forge-1.20.2) |
 | `remielle` | Remielle Dan - Moonlight Whispers | `1.0.0` | [jar](./1.20.1/remielle-1.0.0.jar) / [src](./source/1.20.1/remielle-forge-1.20.1) | [jar](./1.20.2/remielle-1.0.0.jar) / [src](./source/1.20.2/remielle-forge-1.20.2) |
-| `ronova` | Ronova - Ruler of Death | `1.0.0` | [jar](./1.20.1/ronova-1.0.0.jar) / [src](./source/1.20.1/ronova-forge-1.20.1) | [jar](./1.20.2/ronova-1.0.0.jar) / [src](./source/1.20.2/ronova-forge-1.20.2) |
+| `ronova` | Ronova - Ruler of Death | `1.1.0` | [jar](./1.20.1/ronova-1.1.0.jar) / [src](./source/1.20.1/ronova-forge-1.20.1) | [jar](./1.20.2/ronova-1.1.0.jar) / [src](./source/1.20.2/ronova-forge-1.20.2) |
 | `zombiesiege` | Smart Zombie Siege | `1.0.0` | [jar](./1.20.1/zombiesiege-1.0.0.jar) / [src](./source/1.20.1/zombiesiege-forge-1.20.1) | [jar](./1.20.2/zombiesiege-1.0.0.jar) / [src](./source/1.20.2/zombiesiege-forge-1.20.2) |
 
 ## Сборка из исходников
