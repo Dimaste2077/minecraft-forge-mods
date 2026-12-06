@@ -101,7 +101,9 @@ public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
 
             if (owner instanceof ServerPlayer sp && this.level() instanceof ServerLevel sl) {
                 RonovaAbilities.applyWitherSeal(sp, sl, target, 1);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
                 target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0, false, false));
+                RonovaAbilities.tryThresholdExecution(sp, target);
             } else if (isFromBoss()) {
                 target.addEffect(new MobEffectInstance(MobEffects.WITHER, 50, 0));
             }

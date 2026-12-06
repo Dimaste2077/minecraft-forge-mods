@@ -60,17 +60,17 @@ public class RonovaHudOverlay implements IGuiOverlay {
                 lines.add(new HudLine(String.format(Locale.US, "Тень Туонетар: %.1fс", ClientHudState.shadowSec), 0xFF6B7A));
             }
             if (ClientHudState.wingsSec > 0.05F) {
-                lines.add(new HudLine(String.format(Locale.US, "Крылья Смерти: %.1fс", ClientHudState.wingsSec), 0xFFD060));
+                lines.add(new HudLine(String.format(Locale.US, "Форма Смерти: %.1fс", ClientHudState.wingsSec), 0xFFD060));
             }
             lines.add(ClientHudState.skillCdSec > 0
-                    ? new HudLine("[ (Взор Разлома): " + ClientHudState.skillCdSec + "с", 0xD4A276)
-                    : new HudLine("[ (Взор Разлома): Готово", 0x9EE493));
+                    ? new HudLine("[ (Рывок Когтей): " + ClientHudState.skillCdSec + "с", 0xD4A276)
+                    : new HudLine("[ (Рывок Когтей): Готово", 0x9EE493));
             lines.add(ClientHudState.burstCdSec > 0
-                    ? new HudLine("] (Небесный Эдикт): " + ClientHudState.burstCdSec + "с", 0xD4A276)
-                    : new HudLine("] (Небесный Эдикт): Готово", 0x9EE493));
+                    ? new HudLine("] (Взор Смерти): " + ClientHudState.burstCdSec + "с", 0xD4A276)
+                    : new HudLine("] (Взор Смерти): Готово", 0x9EE493));
             lines.add(ClientHudState.riftCdSec > 0
-                    ? new HudLine("P (Приговор Очей): " + ClientHudState.riftCdSec + "с", 0xD4A276)
-                    : new HudLine("P (Приговор Очей): Готово", 0x9EE493));
+                    ? new HudLine("P (Кара Очей): " + ClientHudState.riftCdSec + "с", 0xD4A276)
+                    : new HudLine("P (Кара Очей): Готово", 0x9EE493));
         }
 
         int x = 10;

@@ -103,7 +103,7 @@ public class ServerEvents {
             if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 int pieces = RonovaAbilities.countRonovaArmorPieces(player);
                 if (pieces > 0) {
-                    event.setAmount(event.getAmount() * (1.0F - pieces * 0.08F));
+                    event.setAmount(event.getAmount() * (1.0F - pieces * 0.10F));
                 }
             }
         }

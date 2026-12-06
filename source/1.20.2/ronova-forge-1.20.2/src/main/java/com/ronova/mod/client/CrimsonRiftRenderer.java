@@ -28,22 +28,21 @@ public class CrimsonRiftRenderer extends EntityRenderer<CrimsonRiftEntity> {
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float age = entity.tickCount + partialTicks;
         float maxLife = Math.max(1.0F, entity.getMaxLife());
-        float openProgress = Math.min(1.0F, age / 6.0F);
+        float openProgress = Math.min(1.0F, age / 5.0F);
         float closeProgress = age > maxLife - 7.0F ? Math.max(0.0F, (maxLife - age) / 7.0F) : 1.0F;
         float scale = entity.getRiftScale() * openProgress * closeProgress;
         if (scale <= 0.02F) return;
 
         poseStack.pushPose();
         if (entity.isSkyMode()) {
-            // Overhead sky fracture tilted slightly toward camera/south, facing downward
+            // Wide overhead sky tear with 7 watching Ronova eyes angled toward the battlefield
             poseStack.mulPose(Axis.YP.rotationDegrees(-entity.getRiftYaw()));
-            poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-            float pulse = 1.0F + (float) Math.sin(age * 0.25F) * 0.04F;
-            poseStack.scale(scale * pulse, scale * pulse, 1.0F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(62.0F));
+            float pulse = 1.0F + (float) Math.sin(age * 0.22F) * 0.035F;
+            poseStack.scale(scale * 1.30F * pulse, scale * 0.92F * pulse, 1.0F);
         } else {
-            // Vertical eye rift opening in front of the caster
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entity.getRiftYaw()));
-            poseStack.scale(scale, scale, 1.0F);
+            poseStack.scale(scale * 1.25F, scale * 0.95F, 1.0F);
         }
 
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(RIFT_TEXTURE));
@@ -55,20 +54,6 @@ public class CrimsonRiftRenderer extends EntityRenderer<CrimsonRiftEntity> {
         vc.vertex(mat, 0.5F, -0.5F, 0.0F).color(255, 255, 255, 255).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
         vc.vertex(mat, 0.5F, 0.5F, 0.0F).color(255, 255, 255, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
         vc.vertex(mat, -0.5F, 0.5F, 0.0F).color(255, 255, 255, 255).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(norm, 0, 0, 1).endVertex();
-
-        // Glowing crimson judgment rays descending from sky rift
-        if (entity.isSkyMode() && age >= 8.0F) {
-            VertexConsumer rays = buffer.getBuffer(RenderType.lightning());
-            int alpha = (int) (145 * closeProgress);
-            for (int i = 0; i < 4; i++) {
-                float rx = (i - 1.5F) * 0.22F;
-                float ry = ((i & 1) == 0 ? 0.05F : -0.05F);
-                rays.vertex(mat, rx - 0.04F, ry, 0.02F).color(235, 34, 52, alpha).endVertex();
-                rays.vertex(mat, rx + 0.04F, ry, 0.02F).color(255, 195, 78, alpha).endVertex();
-                rays.vertex(mat, rx + 0.09F, ry, 1.35F).color(180, 14, 28, 15).endVertex();
-                rays.vertex(mat, rx - 0.09F, ry, 1.35F).color(180, 14, 28, 15).endVertex();
-            }
-        }
 
         poseStack.popPose();
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
