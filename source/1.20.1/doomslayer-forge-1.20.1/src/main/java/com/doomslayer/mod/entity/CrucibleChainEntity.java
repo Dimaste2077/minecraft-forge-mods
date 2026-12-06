@@ -140,6 +140,7 @@ public class CrucibleChainEntity extends ThrowableProjectile {
                 }
                 living.hurt(player.damageSources().playerAttack(player), 10.0F);
                 living.setSecondsOnFire(2);
+                DoomAbilities.stunEntity(living, 35); // 1.75s stun on hook hit
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2)); // 2s Slowness III
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 0));         // 2.5s Weakness I
                 DoomAbilities.recordAbilityHit(player, DoomAbilities.HIT_HOOK);

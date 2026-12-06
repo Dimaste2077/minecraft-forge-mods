@@ -18,7 +18,7 @@
   "key.doomslayer.slayer_charge": "Q [X] (Зажать): Прорыв рока",
   "key.doomslayer.hellish_fury": "C [C]: Адская ярость",
   "tooltip.doomslayer.crucible.1": "1 (E / ПКМ / [Z]) — «Кара преисподней»: Прыжок 4 бл. и взрыв 4 бл. (стан 2с + горение)",
-  "tooltip.doomslayer.crucible.2": "2 (H / Shift+ПКМ / [H]) — «Мясной крюк»: Цепь 10 бл. (ломает щит, урон, Замедление III и Слабость I)",
+  "tooltip.doomslayer.crucible.2": "2 (H / Shift+ПКМ / [H]) — «Мясной крюк»: Цепь 10 бл. (ломает щит, урон 10, стан 1.75с, Замедление III и Слабость I)",
   "tooltip.doomslayer.crucible.3": "3 (Q / Зажать [X]) — «Прорыв рока»: Прицел (иммунитет к станам/статусам) и полёт 30м (28 урон + стан 3с + хил 3 сердца)",
   "tooltip.doomslayer.armor.set": "Полный сет брони Думгая:",
   "tooltip.doomslayer.armor.desc1": "Постоянно: Сила I, -50% длительность станов, +50% урона по мобам (кроме боссов).",

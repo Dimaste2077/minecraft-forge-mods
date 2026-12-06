@@ -18,7 +18,7 @@
   "key.doomslayer.slayer_charge": "Q [X] (Hold): Doom Breakthrough (30m)",
   "key.doomslayer.hellish_fury": "C [C]: Hellish Fury",
   "tooltip.doomslayer.crucible.1": "1 (E / RMB / [Z]) — Hellfire Punishment: Leap 4m & explode (4m 2s stun + burn)",
-  "tooltip.doomslayer.crucible.2": "2 (H / Shift+RMB / [H]) — Meat Hook: 10m chain pull (dmg, breaks shield, Slow III & Weak I)",
+  "tooltip.doomslayer.crucible.2": "2 (H / Shift+RMB / [H]) — Meat Hook: 10m chain pull (10 dmg, breaks shield, 1.75s stun, Slow III & Weak I)",
   "tooltip.doomslayer.crucible.3": "3 (Q / Hold [X]) — Doom Breakthrough: Aim (stun/debuff immune) & fly 30m (28 dmg + 3s stun + 3 hearts heal)",
   "tooltip.doomslayer.armor.set": "Full Praetor Set Bonuses:",
   "tooltip.doomslayer.armor.desc1": "Always: Strength I, -50% incoming stun duration, +50% damage vs hostile mobs (non-bosses).",

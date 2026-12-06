@@ -4,6 +4,7 @@ import com.miyabi.mod.MiyabiMod;
 import com.miyabi.mod.block.ModBlockEntities;
 import com.miyabi.mod.client.HoshimiBossChestRenderer;
 import com.miyabi.mod.client.MiyabiBossRenderer;
+import com.miyabi.mod.client.MiyabiHelmetModel;
 import com.miyabi.mod.client.MiyabiHudOverlay;
 import com.miyabi.mod.entity.ModEntities;
 import com.miyabi.mod.item.ModItems;
@@ -75,6 +76,11 @@ public class ClientEvents {
             event.register(SKILL_KEY);
             event.register(SHIMOTSUKI_KEY);
             event.register(BURST_KEY);
+        }
+
+        @SubscribeEvent
+        public static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+            event.registerLayerDefinition(MiyabiHelmetModel.LAYER_LOCATION, MiyabiHelmetModel::createBodyLayer);
         }
 
         @SubscribeEvent

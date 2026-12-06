@@ -12,7 +12,9 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix3f;
@@ -21,6 +23,8 @@ import org.joml.Matrix4f;
 public class MiyabiBossRenderer extends HumanoidMobRenderer<MiyabiBossEntity, PlayerModel<MiyabiBossEntity>> {
     private static final ResourceLocation BOSS_TEXTURE =
             new ResourceLocation(MiyabiMod.MODID, "textures/entity/miyabi_boss.png");
+    private static final ResourceLocation EARS_TEXTURE =
+            new ResourceLocation(MiyabiMod.MODID, "textures/models/armor/miyabi_helmet_layer.png");
     private static final ResourceLocation SPIRIT_TEXTURE =
             new ResourceLocation(MiyabiMod.MODID, "textures/entity/tailless_spirit.png");
     private static final double LOD_DIST_SQR = 2304.0D; // 48 blocks
@@ -28,6 +32,26 @@ public class MiyabiBossRenderer extends HumanoidMobRenderer<MiyabiBossEntity, Pl
     public MiyabiBossRenderer(EntityRendererProvider.Context context) {
         super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true), 0.55F);
         this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        this.addLayer(new BossEarsLayer(this, new MiyabiHelmetModel(context.bakeLayer(MiyabiHelmetModel.LAYER_LOCATION))));
+    }
+
+    private static class BossEarsLayer extends RenderLayer<MiyabiBossEntity, PlayerModel<MiyabiBossEntity>> {
+        private final MiyabiHelmetModel earModel;
+
+        BossEarsLayer(MiyabiBossRenderer parent, MiyabiHelmetModel earModel) {
+            super(parent);
+            this.earModel = earModel;
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
+                           MiyabiBossEntity entity, float limbSwing, float limbSwingAmount,
+                           float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            if (entity.isInvisible()) return;
+            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(EARS_TEXTURE));
+            int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
+            this.earModel.renderEarsOnly(this.getParentModel().head, poseStack, vc, packedLight, overlay);
+        }
     }
 
     @Override
