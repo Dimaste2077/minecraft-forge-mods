@@ -1,0 +1,14 @@
+{
+  "item.charactercodex.codex_book": "Character Codex",
+  "tooltip.charactercodex.book.1": "Unified guide to all 7 characters, armor sets, and abilities.",
+  "tooltip.charactercodex.book.2": "RMB: Open Codex (Craft: Book + Paper)",
+  "gui.charactercodex.title": "Character Codex",
+  "gui.charactercodex.mode.boss": "View: Boss",
+  "gui.charactercodex.mode.armor": "View: Armor",
+  "gui.charactercodex.status.loaded": "Mod loaded",
+  "gui.charactercodex.status.missing": "Mod not installed",
+  "gui.charactercodex.section.armor": "ARMOR & SET BONUS",
+  "gui.charactercodex.section.weapon": "WEAPON & COMBAT STYLE",
+  "gui.charactercodex.section.passive": "PASSIVE ABILITY",
+  "gui.charactercodex.section.abilities": "ABILITIES"
+}

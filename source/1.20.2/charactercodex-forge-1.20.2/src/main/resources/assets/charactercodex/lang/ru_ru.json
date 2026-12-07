@@ -1,0 +1,14 @@
+{
+  "item.charactercodex.codex_book": "Кодекс Персонажей",
+  "tooltip.charactercodex.book.1": "Единый справочник по всем 7 персонажам, броне и способностям.",
+  "tooltip.charactercodex.book.2": "ПКМ: Открыть Кодекс (крафт: Книга + Бумага)",
+  "gui.charactercodex.title": "Кодекс Персонажей",
+  "gui.charactercodex.mode.boss": "Вид: Босс",
+  "gui.charactercodex.mode.armor": "Вид: Броня",
+  "gui.charactercodex.status.loaded": "Мод активен",
+  "gui.charactercodex.status.missing": "Мод не установлен",
+  "gui.charactercodex.section.armor": "БРОНЯ И КОМПЛЕКТ",
+  "gui.charactercodex.section.weapon": "ОРУЖИЕ И СТИЛЬ",
+  "gui.charactercodex.section.passive": "ПАССИВНАЯ СПОСОБНОСТЬ",
+  "gui.charactercodex.section.abilities": "СПОСОБНОСТИ"
+}
