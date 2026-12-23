@@ -3,9 +3,11 @@ package com.remielle.mod.event;
 import com.remielle.mod.RemielleMod;
 import com.remielle.mod.ability.RemielleAbilities;
 import com.remielle.mod.item.ModItems;
+import com.remielle.mod.item.MoonlightBladeItem;
 import com.remielle.mod.item.RemielleArmorItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -13,10 +15,13 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraftforge.event.AnvilUpdateEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -66,22 +71,36 @@ public class ServerEvents {
     }
 
     @SubscribeEvent
+    public static void onLivingAttack(LivingAttackEvent event) {
+        if (!event.getEntity().level().isClientSide
+                && event.getSource().getEntity() instanceof LivingEntity attacker
+                && RemielleAbilities.getOwnStunSec(attacker) > 0.0F) {
+            event.setCanceled(true);
+        }
+    }
+
+    // Allow Q (Shift + Right-Click) even when stunned (e.g. another mod cancels RightClickItem)
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void onStunnedRightClickForBurst(PlayerInteractEvent.RightClickItem event) {
+        if (!event.isCanceled() || event.getEntity().level().isClientSide) {
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer player
+                && player.isShiftKeyDown()
+                && event.getItemStack().getItem() instanceof MoonlightBladeItem) {
+            RemielleAbilities.activateLuminizeBurst(player);
+        }
+    }
+
+    @SubscribeEvent
     public static void onLivingHurt(LivingHurtEvent event) {
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide || event.getSource().is(DamageTypes.FELL_OUT_OF_WORLD)) {
+        if (target.level().isClientSide || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return;
         }
         int pieces = RemielleAbilities.getArmorPieceCount(target);
         if (pieces > 0) {
-            event.setAmount(event.getAmount() * (1.0F - 0.10F * pieces));
-        }
-
-        if (target instanceof ServerPlayer serverPlayer) {
-            serverPlayer.server.execute(() -> {
-                if (serverPlayer.isAlive()) {
-                    RemielleAbilities.tryTriggerArmorPassive(serverPlayer);
-                }
-            });
+            event.setAmount(event.getAmount() * (1.0F - 0.05F * pieces)); // -5%/piece (-20% at 4/4, Assassin)
         }
     }
 

@@ -34,20 +34,39 @@ public class ModItems {
     };
 
     public static final ArmorMaterial REMIELLE_ARMOR_MATERIAL = new ArmorMaterial() {
-        private static final int[] BASE_DURABILITY = new int[]{13, 15, 16, 11};
-        private static final int[] DEFENSE = new int[]{6, 10, 12, 6};
+        private static final int[] BASE_DURABILITY = new int[]{13, 15, 16, 11}; // Boots 845, Legs 975, Chest 1040, Helm 715
+        private static final int[] DEFENSE = new int[]{3, 5, 7, 3}; // Boots 3, Legs 5, Chest 7, Helm 3 = 18 (Assassin)
 
-        @Override public int getDurabilityForType(ArmorItem.Type type) { return BASE_DURABILITY[type.ordinal()] * 65; }
-        @Override public int getDefenseForType(ArmorItem.Type type) { return DEFENSE[type.ordinal()]; }
+        @Override
+        public int getDurabilityForType(ArmorItem.Type type) {
+            int idx = switch (type) {
+                case BOOTS -> 0;
+                case LEGGINGS -> 1;
+                case CHESTPLATE -> 2;
+                case HELMET -> 3;
+            };
+            return BASE_DURABILITY[idx] * 65;
+        }
+
+        @Override
+        public int getDefenseForType(ArmorItem.Type type) {
+            return switch (type) {
+                case BOOTS -> DEFENSE[0];
+                case LEGGINGS -> DEFENSE[1];
+                case CHESTPLATE -> DEFENSE[2];
+                case HELMET -> DEFENSE[3];
+            };
+        }
+
         @Override public int getEnchantmentValue() { return 15; }
         @Override public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_NETHERITE; }
         @Override public Ingredient getRepairIngredient() { return Ingredient.of(LUMEN_CORE.get()); }
         @Override public String getName() { return RemielleMod.MODID + ":remielle"; }
-        @Override public float getToughness() { return 6.0F; }
+        @Override public float getToughness() { return 2.0F; }
         @Override public float getKnockbackResistance() { return 0.2F; }
     };
 
-    // Dual-wieldable blades: each standalone deals 7.0 (3.0 tier + 3 + 1 base), +5.5 X-slash when held together (~12.5 total)
+    // Dual-wieldable blades: each standalone deals 7.0, +6.0 X-slash (3.5 phys + 2.5 magic) when held together (~13.0 total)
     public static final RegistryObject<Item> MOONLIGHT_WHISPER = ITEMS.register("moonlight_whisper",
             () -> new MoonlightBladeItem(REMIELLE_TIER, 3, -2.0F,
                     new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC), true));

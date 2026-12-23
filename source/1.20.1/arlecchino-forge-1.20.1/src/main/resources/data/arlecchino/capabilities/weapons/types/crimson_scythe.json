@@ -15,14 +15,14 @@
   },
   "usable_in_offhand": false,
   "hit_particle": "epicfight:hit_blade",
-  "swing_sound": "epicfight:entity.weapon.whoosh_hard",
+  "swing_sound": "epicfight:entity.weapon.whoosh_big",
   "hit_sound": "epicfight:entity.hit.blade",
   "combos": {
     "two_hand": [
       "epicfight:biped/combat/spear_twohand_auto1",
       "epicfight:biped/combat/spear_twohand_auto2",
-      "epicfight:biped/combat/tachi_auto3",
-      "epicfight:biped/combat/spear_dash",
+      "epicfight:biped/combat/longsword_liechtenauer_auto1",
+      "epicfight:biped/combat/greatsword_dash",
       "epicfight:biped/combat/spear_twohand_airslash"
     ],
     "one_hand": [

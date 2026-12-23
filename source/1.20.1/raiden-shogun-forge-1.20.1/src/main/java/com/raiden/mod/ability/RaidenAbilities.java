@@ -79,47 +79,28 @@ public class RaidenAbilities {
     }
 
     /**
-     * Full-set passive "Storm of Eternity" (NO revive! Pure offensive/tempo identity):
-     * 1) When taking combat damage while ready (45s CD) -> triggers 10s Storm Shroud:
-     *    - Chains lightning across up to 5 nearby enemies (12 dmg each)
-     *    - Grants Speed III + Haste II + +2 Sky Stacks
-     *    - Accelerates E/Q cooldowns 2x during Storm Shroud
-     * 2) While Storm Shroud is active -> 40% chance to phase-dodge incoming attacks completely!
+     * Full-set passive "Storm of Eternity" (triggers when HP drops to <= 50%, 45s CD):
+     * - Chains lightning across up to 5 nearby enemies (12 dmg each)
+     * - Cleanses stuns & debuffs, grants +4 Absorption, +2 Sky Stacks, Speed II, Haste II
+     * - Accelerates E/Q cooldowns by +30% during 10s Storm Shroud (no RNG dodge).
      */
-    public static boolean tryStormDodgeOrTrigger(ServerPlayer player, DamageSource source) {
-        if (!hasFullArmorSet(player)) {
-            return false;
-        }
-        if (source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.GENERIC_KILL) || source.is(DamageTypes.STARVE)) {
-            return false;
+    public static void tryTriggerStormOfEternity(ServerPlayer player) {
+        if (!hasFullArmorSet(player) || !player.isAlive() || player.getHealth() > player.getMaxHealth() * 0.50F) {
+            return;
         }
 
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         CompoundTag data = player.getPersistentData();
 
-        // 22% Phase-Dodge while Storm Shroud is active
-        if (now < data.getLong(TAG_STORM_UNTIL)) {
-            if (level.random.nextFloat() < 0.22F) {
-                Vec3 p = player.position().add(0, 1.0, 0);
-                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 18, 0.4, 0.5, 0.4, 0.12);
-                level.sendParticles(ELECTRO_BRIGHT_DUST, p.x, p.y, p.z, 8, 0.35, 0.5, 0.35, 0);
-                level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
-                        SoundSource.PLAYERS, 0.65F, 1.65F);
-                return true;
-            }
-            return false;
-        }
-
-        // Trigger Storm of Eternity counter on hit (45s cooldown)
-        if (now >= data.getLong(TAG_STORM_CD_UNTIL) && source.getEntity() != null) {
+        if (now >= data.getLong(TAG_STORM_CD_UNTIL)) {
             data.putLong(TAG_STORM_UNTIL, now + 200L);    // 10 seconds Storm Shroud
             data.putLong(TAG_STORM_CD_UNTIL, now + 900L); // 45 seconds cooldown
             data.putInt(TAG_SKY_STACKS, Math.min(5, data.getInt(TAG_SKY_STACKS) + 2));
 
             clearNegativeEffectsAndStuns(player);
             player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 4.0F));
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 2, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1, false, false)); // Speed II
             player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 200, 1, false, false));
 
             Vec3 origin = player.position().add(0, 1.0, 0);
@@ -141,14 +122,13 @@ public class RaidenAbilities {
                 Vec3 next = target.position().add(0, target.getBbHeight() * 0.55, 0);
                 spawnChainArc(level, prev, next);
                 spawnVisualLightning(level, target.position());
-                target.hurt(level.damageSources().lightningBolt(), 12.0F);
+                target.hurt(level.damageSources().lightningBolt(), 8.0F);
                 prev = next;
             }
 
             player.displayClientMessage(Component.translatable("message.raidenshogun.storm_triggered"), true);
             syncHud(player);
         }
-        return false;
     }
 
     public static boolean isBurstActive(ServerPlayer player) {
@@ -270,6 +250,7 @@ public class RaidenAbilities {
 
         data.putLong(TAG_EYE_UNTIL, now + 300L);
         data.putLong(TAG_EYE_CD_UNTIL, now + 160L);
+        com.raiden.mod.epicfight.RaidenEpicFightBridge.playSkill(player, com.raiden.mod.epicfight.RaidenEpicFightBridge.SkillAnim.EYE);
 
         level.playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER,
                 SoundSource.PLAYERS, 0.65F, 1.55F);
@@ -310,11 +291,12 @@ public class RaidenAbilities {
         data.putInt(TAG_CHAKRA_STACKS, 0);
         data.putLong(TAG_BURST_UNTIL, now + 160L);
         data.putLong(TAG_BURST_CD_UNTIL, now + 320L);
+        com.raiden.mod.epicfight.RaidenEpicFightBridge.playSkill(player, com.raiden.mod.epicfight.RaidenEpicFightBridge.SkillAnim.SHINSETSU);
 
         int skyStacks = Math.min(5, data.getInt(TAG_SKY_STACKS) + 1);
         data.putInt(TAG_SKY_STACKS, skyStacks);
 
-        float burstDamage = 18.0F * (1.0F + stacks * 0.15F);
+        float burstDamage = 12.5F * (1.0F + stacks * 0.15F);
 
         Vec3 look = player.getLookAngle();
         Vec3 dash = new Vec3(look.x, 0.15, look.z).normalize().scale(1.4);
@@ -324,7 +306,6 @@ public class RaidenAbilities {
         player.heal(4.0F);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 1, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 160, 0, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 160, 0, false, false));
 
         level.playSound(null, player.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT,
                 SoundSource.PLAYERS, 1.0F, 1.1F);
@@ -403,6 +384,7 @@ public class RaidenAbilities {
         data.putInt(TAG_DIVE_STATE, DIVE_SOARING);
         data.putLong(TAG_DIVE_START, now);
         data.putLong(TAG_NO_FALL_UNTIL, now + 260L);
+        com.raiden.mod.epicfight.RaidenEpicFightBridge.playSkill(player, com.raiden.mod.epicfight.RaidenEpicFightBridge.SkillAnim.HEAVENLY_SOAR);
 
         Vec3 look = player.getLookAngle();
         player.setDeltaMovement(look.x * 0.25, 1.75, look.z * 0.25);
@@ -431,6 +413,7 @@ public class RaidenAbilities {
         data.putInt(TAG_DIVE_STATE, DIVE_DIVING);
         data.putLong(TAG_DIVE_START, now);
         data.putLong(TAG_NO_FALL_UNTIL, now + 160L);
+        com.raiden.mod.epicfight.RaidenEpicFightBridge.playSkill(player, com.raiden.mod.epicfight.RaidenEpicFightBridge.SkillAnim.HEAVENLY_DIVE);
 
         Vec3 dir = target.subtract(player.position());
         if (dir.lengthSqr() > 0.001) {
@@ -468,26 +451,26 @@ public class RaidenAbilities {
                 SoundSource.PLAYERS, 1.0F, 1.1F);
 
         level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y + 0.8, pos.z, 3, 0.3, 0.3, 0.3, 0);
-        spawnElectroRing(level, pos.add(0, 0.25, 0), 3.0, 28);
-        spawnElectroRing(level, pos.add(0, 0.5, 0), 5.5, 40);
-        spawnElectroRing(level, pos.add(0, 0.75, 0), 7.8, 52);
+        spawnElectroRing(level, pos.add(0, 0.25, 0), 2.5, 24);
+        spawnElectroRing(level, pos.add(0, 0.5, 0), 4.5, 34);
+        spawnElectroRing(level, pos.add(0, 0.75, 0), 6.0, 44);
 
         spawnVisualLightning(level, pos);
         for (int i = 0; i < 4; i++) {
             double a = (Math.PI * 0.5) * i;
-            spawnVisualLightning(level, pos.add(Math.cos(a) * 4.0, 0, Math.sin(a) * 4.0));
+            spawnVisualLightning(level, pos.add(Math.cos(a) * 3.5, 0, Math.sin(a) * 3.5));
         }
 
-        AABB impactBox = player.getBoundingBox().inflate(8.0);
+        AABB impactBox = player.getBoundingBox().inflate(6.0);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, impactBox)) {
             if (target == player || !target.isAlive()) continue;
-            if (target.position().distanceTo(pos) <= 8.0) {
+            if (target.position().distanceTo(pos) <= 6.0) {
                 if (target instanceof Player targetPlayer && targetPlayer.isBlocking()) {
                     targetPlayer.disableShield(true);
                 }
                 target.invulnerableTime = 0;
-                target.hurt(level.damageSources().lightningBolt(), 25.0F);
-                applyStun(target, 60L);
+                target.hurt(level.damageSources().lightningBolt(), 17.0F);
+                applyStun(target, 35L); // 1.75s stun
                 level.sendParticles(ParticleTypes.END_ROD, target.getX(), target.getY() + 1.0, target.getZ(),
                         12, 0.35, 0.55, 0.35, 0.08);
             }
@@ -521,7 +504,8 @@ public class RaidenAbilities {
             AABB aoe = target.getBoundingBox().inflate(3.3);
             for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, aoe)) {
                 if (nearby != player && nearby.isAlive()) {
-                    nearby.hurt(level.damageSources().indirectMagic(player, player), 4.5F);
+                    nearby.invulnerableTime = 0;
+                    nearby.hurt(level.damageSources().indirectMagic(player, player), 2.5F);
                 }
             }
         }
@@ -535,7 +519,7 @@ public class RaidenAbilities {
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         CompoundTag tData = target.getPersistentData();
-        if (now - tData.getLong(TAG_LAST_BOLT_TICK) < 8L) {
+        if (now - tData.getLong(TAG_LAST_BOLT_TICK) < 16L) { // 0.8s ICD per target
             return;
         }
         tData.putLong(TAG_LAST_BOLT_TICK, now);
@@ -568,7 +552,7 @@ public class RaidenAbilities {
                 8, 0.35, 0.45, 0.35, 0.06);
 
         target.invulnerableTime = 0;
-        target.hurt(level.damageSources().lightningBolt(), 10.0F);
+        target.hurt(level.damageSources().lightningBolt(), 5.8F);
     }
 
     public static void onPlayerTick(ServerPlayer player) {
@@ -585,20 +569,35 @@ public class RaidenAbilities {
             player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 30, 0, false, false));
         }
 
-        // 2x faster E & Q cooldown recovery during Storm Shroud!
+        // +30% faster E & Q cooldown recovery during Storm Shroud!
         if (stormActive) {
-            long eyeCd = data.getLong(TAG_EYE_CD_UNTIL);
-            if (eyeCd > now) {
-                data.putLong(TAG_EYE_CD_UNTIL, eyeCd - 1L);
+            int acc = data.getInt("raiden_storm_cd_acc") + 3;
+            long extraTicks = 0L;
+            if (acc >= 10) {
+                extraTicks = acc / 10L;
+                acc %= 10;
             }
-            long burstCd = data.getLong(TAG_BURST_CD_UNTIL);
-            if (burstCd > now) {
-                data.putLong(TAG_BURST_CD_UNTIL, burstCd - 1L);
+            data.putInt("raiden_storm_cd_acc", acc);
+            if (extraTicks > 0L) {
+                long eyeCd = data.getLong(TAG_EYE_CD_UNTIL);
+                if (eyeCd > now) {
+                    data.putLong(TAG_EYE_CD_UNTIL, Math.max(now, eyeCd - extraTicks));
+                }
+                long burstCd = data.getLong(TAG_BURST_CD_UNTIL);
+                if (burstCd > now) {
+                    data.putLong(TAG_BURST_CD_UNTIL, Math.max(now, burstCd - extraTicks));
+                }
             }
             if (now % 2 == 0) {
                 Vec3 sp = player.position().add(0, 1.0, 0);
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, sp.x, sp.y, sp.z, 2, 0.4, 0.55, 0.4, 0.04);
             }
+        } else if (data.getInt("raiden_storm_cd_acc") != 0) {
+            data.putInt("raiden_storm_cd_acc", 0);
+        }
+
+        if (fullSet && player.getHealth() <= player.getMaxHealth() * 0.50F) {
+            tryTriggerStormOfEternity(player);
         }
 
         int diveState = data.getInt(TAG_DIVE_STATE);

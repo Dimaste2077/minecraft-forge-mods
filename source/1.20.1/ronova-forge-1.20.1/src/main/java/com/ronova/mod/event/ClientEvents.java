@@ -9,18 +9,18 @@ import com.ronova.mod.client.CrimsonRiftRenderer;
 import com.ronova.mod.client.DeathBossChestRenderer;
 import com.ronova.mod.client.RonovaBossRenderer;
 import com.ronova.mod.client.RonovaHudOverlay;
-import com.ronova.mod.client.RonovaPlayerWingsRenderer;
+import com.ronova.mod.client.RonovaWingsVanillaLayer;
 import com.ronova.mod.entity.ModEntities;
 import com.ronova.mod.network.AbilityPacket;
 import com.ronova.mod.network.ModMessages;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ArmorStandRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -88,6 +88,16 @@ public class ClientEvents {
         }
 
         @SubscribeEvent
+        public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+            for (String skin : event.getSkins()) {
+                var renderer = event.getSkin(skin);
+                if (renderer instanceof PlayerRenderer playerRenderer) {
+                    playerRenderer.addLayer(new RonovaWingsVanillaLayer(playerRenderer));
+                }
+            }
+        }
+
+        @SubscribeEvent
         public static void onRegisterGuiOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("ronova_hud", RonovaHudOverlay.INSTANCE);
         }
@@ -108,17 +118,18 @@ public class ClientEvents {
                 return;
             }
 
+            boolean hasSet = RonovaAbilities.hasFullArmorSet(mc.player);
             while (EYE_BOLT_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(3));
+                if (hasSet) ModMessages.sendToServer(new AbilityPacket(3));
             }
             while (SKILL_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(0));
+                if (hasSet) ModMessages.sendToServer(new AbilityPacket(0));
             }
             while (BURST_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(1));
+                if (hasSet) ModMessages.sendToServer(new AbilityPacket(1));
             }
             while (RIFT_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(2));
+                if (hasSet) ModMessages.sendToServer(new AbilityPacket(2));
             }
         }
 
@@ -129,11 +140,6 @@ public class ClientEvents {
                     && event.getEntity().getMainHandItem().isEmpty()) {
                 ModMessages.sendToServer(new AbilityPacket(3));
             }
-        }
-
-        @SubscribeEvent
-        public static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
-            RonovaPlayerWingsRenderer.onRenderPlayerPost(event);
         }
     }
 }

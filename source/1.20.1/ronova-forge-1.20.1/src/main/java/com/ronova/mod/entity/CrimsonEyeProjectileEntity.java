@@ -21,8 +21,16 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
+public class CrimsonEyeProjectileEntity extends ThrowableProjectile implements GeoEntity {
+    private static final RawAnimation ANIM_SPIN = RawAnimation.begin().thenLoop("spin");
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final EntityDataAccessor<Float> DATA_DAMAGE =
             SynchedEntityData.defineId(CrimsonEyeProjectileEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_FROM_BOSS =
@@ -36,6 +44,11 @@ public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
             new DustParticleOptions(new Vector3f(0.95F, 0.72F, 0.74F), 1.10F);
 
     private int lifeTicks = 0;
+    private long castId = 0L;
+
+    public void setCastId(long castId) {
+        this.castId = castId;
+    }
 
     public CrimsonEyeProjectileEntity(EntityType<? extends ThrowableProjectile> type, Level level) {
         super(type, level);
@@ -55,7 +68,7 @@ public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
 
     @Override
     protected void defineSynchedData() {
-        this.entityData.define(DATA_DAMAGE, 4.5F);
+        this.entityData.define(DATA_DAMAGE, 3.0F);
         this.entityData.define(DATA_FROM_BOSS, false);
         this.entityData.define(DATA_HEAVY, false);
     }
@@ -67,6 +80,16 @@ public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
 
     public boolean isFromBoss() {
         return this.entityData.get(DATA_FROM_BOSS);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 4, state -> state.setAndContinue(ANIM_SPIN)));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     public boolean isHeavy() {
@@ -111,7 +134,23 @@ public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
             if (owner instanceof ServerPlayer sp && this.level() instanceof ServerLevel sl) {
                 // Synergy bonus if target is already slowed or eroded
                 if (!this.isHeavy() && (RonovaAbilities.isEroded(target) || target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN))) {
-                    dmg += 1.5F;
+                    dmg += 0.8F;
+                }
+                // Crossfire Gaze dual-eye X focal point bonus (+3.0 -> 9.0 before distance mod) + Slowness III
+                boolean crossfireDoubleHit = false;
+                if (this.isHeavy() && this.castId > 0L) {
+                    CompoundTag td = target.getPersistentData();
+                    long now = sl.getGameTime();
+                    if (td.getLong("ronova_xfire_id") == this.castId && now - td.getLong("ronova_xfire_tick") <= 6L) {
+                        dmg += 3.0F;
+                        crossfireDoubleHit = true;
+                        td.remove("ronova_xfire_id");
+                        sl.sendParticles(EYE_ROSE, target.getX(), target.getY() + target.getBbHeight() * 0.65, target.getZ(),
+                                14, 0.35, 0.35, 0.35, 0.04);
+                    } else {
+                        td.putLong("ronova_xfire_id", this.castId);
+                        td.putLong("ronova_xfire_tick", now);
+                    }
                 }
                 dmg = RonovaAbilities.applyDistanceSpellBonus(sp, target, dmg);
                 target.invulnerableTime = 0;
@@ -119,7 +158,9 @@ public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
 
                 RonovaAbilities.applySentenceMark(sp, sl, target, 1);
                 if (this.isHeavy()) {
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2));
+                    if (crossfireDoubleHit) {
+                        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 2));
+                    }
                     target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0, false, false));
                 }
                 RonovaAbilities.tryThresholdExecution(sp, target);
@@ -162,6 +203,7 @@ public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
         tag.putBoolean("FromBoss", this.entityData.get(DATA_FROM_BOSS));
         tag.putBoolean("Heavy", this.entityData.get(DATA_HEAVY));
         tag.putInt("Life", this.lifeTicks);
+        tag.putLong("CastId", this.castId);
     }
 
     @Override
@@ -171,5 +213,6 @@ public class CrimsonEyeProjectileEntity extends ThrowableProjectile {
         if (tag.contains("FromBoss")) this.entityData.set(DATA_FROM_BOSS, tag.getBoolean("FromBoss"));
         if (tag.contains("Heavy")) this.entityData.set(DATA_HEAVY, tag.getBoolean("Heavy"));
         this.lifeTicks = tag.getInt("Life");
+        this.castId = tag.getLong("CastId");
     }
 }

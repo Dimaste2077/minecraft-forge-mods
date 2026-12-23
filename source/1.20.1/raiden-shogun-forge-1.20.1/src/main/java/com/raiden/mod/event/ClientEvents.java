@@ -2,6 +2,7 @@ package com.raiden.mod.event;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.raiden.mod.RaidenMod;
+import com.raiden.mod.ability.RaidenAbilities;
 import com.raiden.mod.block.ModBlockEntities;
 import com.raiden.mod.client.EternityBossChestRenderer;
 import com.raiden.mod.client.RaidenBossRenderer;
@@ -104,14 +105,17 @@ public class ClientEvents {
                 return;
             }
 
+            boolean holding = mc.player.getMainHandItem().is(ModItems.MUSOU_ISSHIN.get())
+                    || mc.player.getOffhandItem().is(ModItems.MUSOU_ISSHIN.get());
+            boolean soaring = mc.player.getPersistentData().getInt("raiden_dive_state") == 1;
             while (SKILL_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(0));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(0));
             }
             while (BURST_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(1));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(1));
             }
             while (DESCENT_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(2));
+                if (holding || soaring) ModMessages.sendToServer(new AbilityPacket(2));
             }
         }
 

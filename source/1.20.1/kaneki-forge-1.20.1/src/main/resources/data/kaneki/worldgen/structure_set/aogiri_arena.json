@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "kaneki:aogiri_arena",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 847291043,
+    "spacing": 20,
+    "separation": 8
+  }
+}

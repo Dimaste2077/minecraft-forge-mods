@@ -12,47 +12,43 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.event.RenderPlayerEvent;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Renders Ronova's towering crimson crescent-eye crests behind the player when wearing 4/4 armor.
+ * Renders Ronova's towering crimson crescent-eye crests strictly behind the player (+Z in PlayerModel.body)
+ * cleanly in both Vanilla mode and Epic Fight Battle Mode.
  */
 public class RonovaPlayerWingsRenderer {
     private static final ResourceLocation WINGS_TEXTURE =
             new ResourceLocation(RonovaMod.MODID, "textures/entity/ronova_wings.png");
     private static final double LOD_DIST_SQR = 2304.0D; // 48 blocks
+    private static final long ANIM_ORIGIN_NS = System.nanoTime();
 
-    public static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
-        Player player = event.getEntity();
+    public static void renderFromBodyOrigin(PoseStack poseStack, MultiBufferSource buffer,
+                                            Player player, float partialTicks) {
         if (player.isInvisible() || !RonovaAbilities.hasFullArmorSet(player)) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.player.distanceToSqr(player) > LOD_DIST_SQR) {
+        if (mc.player != null && mc.player != player && mc.player.distanceToSqr(player) > LOD_DIST_SQR) {
             return;
         }
 
         boolean empowered = (mc.player == player)
                 && (ClientHudState.wingsSec > 0.05F || ClientHudState.shadowSec > 0.05F);
-        float age = player.tickCount + event.getPartialTick();
-        float bodyYaw = player.yBodyRotO + (player.yBodyRot - player.yBodyRotO) * event.getPartialTick();
-        float sway = (float) Math.sin(age * (empowered ? 0.16F : 0.08F)) * (empowered ? 4.5F : 2.2F);
-
-        PoseStack poseStack = event.getPoseStack();
-        MultiBufferSource buffer = event.getMultiBufferSource();
-
-        poseStack.pushPose();
-        // In RenderPlayerEvent.Post, origin is at feet and +Y is UP
-        float yShift = player.isCrouching() ? 0.85F : 1.08F;
-        poseStack.translate(0.0F, yShift, 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.translate(0.0F, 0.0F, 0.22F);
+        double sec = (System.nanoTime() - ANIM_ORIGIN_NS) / 1_000_000_000.0D;
+        float sway = (float) Math.sin(sec * (empowered ? 3.2D : 1.6D)) * (empowered ? 4.5F : 2.2F);
 
         float width = empowered ? 1.28F : 1.15F;
         float yTop = empowered ? 1.56F : 1.40F;
         float yBot = -0.34F;
+
+        poseStack.pushPose();
+        // PlayerModel.body origin is shoulders with +Y DOWN and +Z BACK.
+        // Translate down 0.42 to mid-back and +0.22 behind the back, then flip Z 180 deg so +Y is UP!
+        poseStack.translate(0.0F, 0.42F, 0.22F);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
 
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(WINGS_TEXTURE));
         for (int side : new int[]{-1, 1}) {

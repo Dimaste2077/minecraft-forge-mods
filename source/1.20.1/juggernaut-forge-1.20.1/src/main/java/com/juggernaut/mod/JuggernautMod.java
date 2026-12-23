@@ -6,6 +6,7 @@ import com.juggernaut.mod.entity.HealingWardEntity;
 import com.juggernaut.mod.entity.JuggernautBossEntity;
 import com.juggernaut.mod.entity.ModEntities;
 import com.juggernaut.mod.entity.TrainingDummyEntity;
+import com.juggernaut.mod.epicfight.JuggernautEpicFightBridge;
 import com.juggernaut.mod.item.ModItems;
 import com.juggernaut.mod.network.ModMessages;
 import com.juggernaut.mod.worldgen.ModStructures;
@@ -32,6 +33,7 @@ public class JuggernautMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerAttributes);
+        JuggernautEpicFightBridge.register(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

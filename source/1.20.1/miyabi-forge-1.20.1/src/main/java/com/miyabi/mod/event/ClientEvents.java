@@ -1,6 +1,7 @@
 package com.miyabi.mod.event;
 
 import com.miyabi.mod.MiyabiMod;
+import com.miyabi.mod.ability.MiyabiAbilities;
 import com.miyabi.mod.block.ModBlockEntities;
 import com.miyabi.mod.client.HoshimiBossChestRenderer;
 import com.miyabi.mod.client.MiyabiBossRenderer;
@@ -110,9 +111,16 @@ public class ClientEvents {
                 return;
             }
 
-            while (SKILL_KEY.consumeClick()) ModMessages.sendToServer(new AbilityPacket(0));
-            while (SHIMOTSUKI_KEY.consumeClick()) ModMessages.sendToServer(new AbilityPacket(1));
-            while (BURST_KEY.consumeClick()) ModMessages.sendToServer(new AbilityPacket(2));
+            boolean holding = MiyabiAbilities.isHoldingKatana(mc.player);
+            while (SKILL_KEY.consumeClick()) {
+                if (holding) ModMessages.sendToServer(new AbilityPacket(0));
+            }
+            while (SHIMOTSUKI_KEY.consumeClick()) {
+                if (holding) ModMessages.sendToServer(new AbilityPacket(1));
+            }
+            while (BURST_KEY.consumeClick()) {
+                if (holding) ModMessages.sendToServer(new AbilityPacket(2));
+            }
         }
 
         @SubscribeEvent

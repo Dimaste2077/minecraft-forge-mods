@@ -1,0 +1,7 @@
+{
+  "type": "kaneki:aogiri_arena",
+  "biomes": "#kaneki:has_structure/aogiri_arena",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin"
+}

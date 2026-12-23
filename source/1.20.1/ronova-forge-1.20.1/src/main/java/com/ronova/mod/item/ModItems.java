@@ -40,7 +40,7 @@ public class ModItems {
 
     public static final ArmorMaterial RONOVA_ARMOR_MATERIAL = new ArmorMaterial() {
         private static final int[] BASE_DURABILITY = {13, 15, 16, 11};
-        private static final int[] DEFENSE = {6, 10, 12, 6};
+        private static final int[] DEFENSE = {3, 4, 5, 3}; // 15 total (Glass Mage)
 
         @Override
         public int getDurabilityForType(ArmorItem.Type type) {
@@ -85,7 +85,7 @@ public class ModItems {
 
         @Override
         public float getToughness() {
-            return 6.0F;
+            return 0.5F;
         }
 
         @Override

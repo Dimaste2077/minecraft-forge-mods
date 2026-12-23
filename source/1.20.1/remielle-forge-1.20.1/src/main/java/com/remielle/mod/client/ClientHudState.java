@@ -2,7 +2,7 @@ package com.remielle.mod.client;
 
 public class ClientHudState {
     public static boolean hasFullSet = false;
-    public static int passiveCdSec = 0;
+    public static float airDashSec = 0.0F;
     public static float wingSec = 0.0F;
     public static int stepCdSec = 0;
     public static int burstCdSec = 0;
@@ -14,11 +14,11 @@ public class ClientHudState {
     public static long stunEndMs = 0L;
     public static float stunMaxSec = 0.0F;
 
-    public static void update(boolean hasFullSet, int passiveCdSec, float wingSec, int stepCdSec, int burstCdSec,
+    public static void update(boolean hasFullSet, float airDashSec, float wingSec, int stepCdSec, int burstCdSec,
                               int radianceStacks, boolean flightActive, boolean dualWielding,
                               boolean holdingBlade, float stunSec, float ownStunSec) {
         ClientHudState.hasFullSet = hasFullSet;
-        ClientHudState.passiveCdSec = passiveCdSec;
+        ClientHudState.airDashSec = airDashSec;
         ClientHudState.wingSec = wingSec;
         ClientHudState.stepCdSec = stepCdSec;
         ClientHudState.burstCdSec = burstCdSec;

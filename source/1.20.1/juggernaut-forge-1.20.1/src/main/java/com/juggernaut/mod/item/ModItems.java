@@ -34,23 +34,42 @@ public class ModItems {
     };
 
     public static final ArmorMaterial JUGGERNAUT_ARMOR_MATERIAL = new ArmorMaterial() {
-        private static final int[] BASE_DURABILITY = new int[]{13, 15, 16, 11};
-        private static final int[] DEFENSE = new int[]{6, 10, 12, 6};
+        private static final int[] BASE_DURABILITY = new int[]{13, 15, 16, 11}; // Boots 845, Legs 975, Chest 1040, Helm 715
+        private static final int[] DEFENSE = new int[]{4, 6, 8, 4}; // Boots 4, Legs 6, Chest 8, Helm 4 = 22 (Duelist)
 
-        @Override public int getDurabilityForType(ArmorItem.Type type) { return BASE_DURABILITY[type.ordinal()] * 65; }
-        @Override public int getDefenseForType(ArmorItem.Type type) { return DEFENSE[type.ordinal()]; }
+        @Override
+        public int getDurabilityForType(ArmorItem.Type type) {
+            int idx = switch (type) {
+                case BOOTS -> 0;
+                case LEGGINGS -> 1;
+                case CHESTPLATE -> 2;
+                case HELMET -> 3;
+            };
+            return BASE_DURABILITY[idx] * 65;
+        }
+
+        @Override
+        public int getDefenseForType(ArmorItem.Type type) {
+            return switch (type) {
+                case BOOTS -> DEFENSE[0];
+                case LEGGINGS -> DEFENSE[1];
+                case CHESTPLATE -> DEFENSE[2];
+                case HELMET -> DEFENSE[3];
+            };
+        }
+
         @Override public int getEnchantmentValue() { return 15; }
         @Override public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_NETHERITE; }
         @Override public Ingredient getRepairIngredient() { return Ingredient.of(JUGGERNAUT_ESSENCE.get()); }
         @Override public String getName() { return JuggernautMod.MODID + ":juggernaut"; }
-        @Override public float getToughness() { return 6.0F; }
+        @Override public float getToughness() { return 3.0F; }
         @Override public float getKnockbackResistance() { return 0.2F; }
     };
 
-    // Base damage: 3.0 (tier) + 4 (modifier) + 1 (base) = 8.0 base, 1.8 attack speed (-2.2F)
-    // Every 3rd strong strike triggers Blade Dance crit (+4.5 dmg -> 12.5 total, matched to PvP tier)
+    // Base damage: 3.0 (tier) + 6 (modifier) + 1 (base) = 10.0 base, 1.8 attack speed (-2.2F)
+    // Every 3rd strong strike triggers Blade Dance crit (+5.0 dmg -> 15.0 total)
     public static final RegistryObject<Item> JUGGERNAUT_BLADE = ITEMS.register("juggernaut_blade",
-            () -> new JuggernautBladeItem(JUGGERNAUT_TIER, 4, -2.2F,
+            () -> new JuggernautBladeItem(JUGGERNAUT_TIER, 6, -2.2F,
                     new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> JUGGERNAUT_HELMET = ITEMS.register("juggernaut_helmet",

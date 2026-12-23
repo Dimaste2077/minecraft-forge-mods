@@ -1,6 +1,7 @@
 package com.doomslayer.mod.event;
 
 import com.doomslayer.mod.DoomSlayerMod;
+import com.doomslayer.mod.ability.DoomAbilities;
 import com.doomslayer.mod.block.ModBlockEntities;
 import com.doomslayer.mod.client.CrucibleChainRenderer;
 import com.doomslayer.mod.client.DoomBossRenderer;
@@ -122,23 +123,28 @@ public class ClientEvents {
                 return;
             }
 
+            boolean holding = DoomAbilities.isHoldingCrucible(mc.player);
+            boolean hasSet = DoomAbilities.hasFullDoomArmor(mc.player);
             while (SLAM_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(0));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(0));
             }
             while (HOOK_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(1));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(1));
             }
             while (FURY_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(4));
+                if (hasSet) ModMessages.sendToServer(new AbilityPacket(4));
             }
 
             boolean isDown = CHARGE_KEY.isDown();
             if (isDown && !wasChargeKeyDown) {
-                ModMessages.sendToServer(new AbilityPacket(2));
+                if (holding) {
+                    ModMessages.sendToServer(new AbilityPacket(2));
+                    wasChargeKeyDown = true;
+                }
             } else if (!isDown && wasChargeKeyDown) {
                 ModMessages.sendToServer(new AbilityPacket(3));
+                wasChargeKeyDown = false;
             }
-            wasChargeKeyDown = isDown;
         }
 
         @SubscribeEvent

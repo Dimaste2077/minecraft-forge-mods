@@ -5,6 +5,8 @@ import com.remielle.mod.block.ModBlocks;
 import com.remielle.mod.entity.ModEntities;
 import com.remielle.mod.entity.RemielleBossEntity;
 import com.remielle.mod.entity.TrainingDummyEntity;
+import com.remielle.mod.epicfight.RemielleEpicFightBridge;
+import com.remielle.mod.epicfight.RemielleEpicFightClientBridge;
 import com.remielle.mod.item.ModItems;
 import com.remielle.mod.network.ModMessages;
 import com.remielle.mod.worldgen.ModStructures;
@@ -31,6 +33,8 @@ public class RemielleMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerAttributes);
+        RemielleEpicFightBridge.register(modEventBus);
+        RemielleEpicFightClientBridge.registerIfLoaded(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

@@ -68,8 +68,8 @@ public class DoomAbilities {
     private static final String TAG_FURY_CD_UNTIL = "doomslayer_fury_cd_until";
 
     private static final int SLAM_COOLDOWN_TICKS = 170;   // 8.5s
-    private static final int HOOK_COOLDOWN_TICKS = 120;   // 6s
-    private static final int CHARGE_COOLDOWN_TICKS = 320; // 16s
+    private static final int HOOK_COOLDOWN_TICKS = 170;   // 8.5s
+    private static final int CHARGE_COOLDOWN_TICKS = 400; // 20s
     private static final int FURY_WINDOW_TICKS = 200;     // 10s activation window
     private static final int FURY_DURATION_TICKS = 300;   // 15s active
     private static final int FURY_COOLDOWN_TICKS = 1200;  // 1 minute cooldown
@@ -166,6 +166,7 @@ public class DoomAbilities {
         tag.putLong(TAG_FURY_WINDOW_UNTIL, 0L);
         tag.putLong(TAG_FURY_ACTIVE_UNTIL, now + FURY_DURATION_TICKS);
         tag.putLong(TAG_FURY_CD_UNTIL, now + FURY_COOLDOWN_TICKS);
+        com.doomslayer.mod.epicfight.DoomEpicFightBridge.playSkill(player, com.doomslayer.mod.epicfight.DoomEpicFightBridge.SkillAnim.HELLISH_FURY);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, FURY_DURATION_TICKS, 1, false, false));
 
         if (player.level() instanceof ServerLevel sl) {
@@ -194,6 +195,7 @@ public class DoomAbilities {
 
         tag.putLong(TAG_SLAM_CD_UNTIL, now + SLAM_COOLDOWN_TICKS);
         tag.putBoolean(TAG_SLAM_ACTIVE, true);
+        com.doomslayer.mod.epicfight.DoomEpicFightBridge.playSkill(player, com.doomslayer.mod.epicfight.DoomEpicFightBridge.SkillAnim.HELLFIRE_SLAM);
         tag.putInt(TAG_SLAM_TICKS, 0);
         grantFallImmunity(player, 100);
 
@@ -224,6 +226,7 @@ public class DoomAbilities {
         }
 
         tag.putLong(TAG_HOOK_CD_UNTIL, now + HOOK_COOLDOWN_TICKS);
+        com.doomslayer.mod.epicfight.DoomEpicFightBridge.playSkill(player, com.doomslayer.mod.epicfight.DoomEpicFightBridge.SkillAnim.MEAT_HOOK);
         Level level = player.level();
         CrucibleChainEntity chain = new CrucibleChainEntity(level, player);
         Vec3 dir = player.getLookAngle().normalize();
@@ -241,7 +244,7 @@ public class DoomAbilities {
 
     // ==================== ABILITY 3 (Q): Прорыв рока (Hold to Aim, 30m Charge) ====================
     public static void startChargeAim(ServerPlayer player) {
-        if (!isHoldingCrucible(player)) return;
+        if (!isHoldingCrucible(player) || isStunned(player)) return;
         CompoundTag tag = player.getPersistentData();
         long now = player.level().getGameTime();
         if (now < tag.getLong(TAG_CHARGE_CD_UNTIL)) {
@@ -254,22 +257,11 @@ public class DoomAbilities {
         tag.putBoolean(TAG_AIMING, true);
         tag.putBoolean(TAG_STATUS_IMMUNE, true);
         tag.putInt(TAG_AIM_TICKS, 0);
-        boolean wasStunned = tag.contains(TAG_STUN_UNTIL)
-                || tag.contains("arlecchino_stun_until")
-                || tag.contains("raiden_stun_until");
-        tag.remove(TAG_STUN_UNTIL);
-        tag.remove("arlecchino_stun_until");
-        tag.remove("raiden_stun_until");
-        tag.remove("kursach_stun_chain_start");
-        if (wasStunned) {
-            tag.putLong("kursach_stun_immune_until",
-                    Math.max(tag.getLong("kursach_stun_immune_until"), now + 50L));
-        }
+        com.doomslayer.mod.epicfight.DoomEpicFightBridge.playSkill(player, com.doomslayer.mod.epicfight.DoomEpicFightBridge.SkillAnim.CHARGE_AIM);
 
         player.setNoGravity(true);
         player.setDeltaMovement(0.0, 0.02, 0.0);
         player.hurtMarked = true;
-        clearNegativeEffects(player);
         player.clearFire();
         player.setTicksFrozen(0);
 
@@ -286,17 +278,18 @@ public class DoomAbilities {
         }
 
         tag.putBoolean(TAG_AIMING, false);
-        tag.putBoolean(TAG_STATUS_IMMUNE, false);
         tag.putInt(TAG_AIM_TICKS, 0);
         player.setNoGravity(false);
 
         if (!isHoldingCrucible(player)) {
+            tag.putBoolean(TAG_STATUS_IMMUNE, false);
             syncHud(player);
             return;
         }
 
         long now = player.level().getGameTime();
         tag.putLong(TAG_CHARGE_CD_UNTIL, now + CHARGE_COOLDOWN_TICKS);
+        com.doomslayer.mod.epicfight.DoomEpicFightBridge.playSkill(player, com.doomslayer.mod.epicfight.DoomEpicFightBridge.SkillAnim.CHARGE_RUSH);
 
         Vec3 dir = player.getLookAngle().normalize();
         tag.putBoolean(TAG_DASH_ACTIVE, true);
@@ -378,7 +371,7 @@ public class DoomAbilities {
                 if (at % 2 == 0) {
                     drawAimLine(player, level);
                 }
-                if (at >= 120) {
+                if (at >= 50) { // Max 2.5s aim hold with stun immunity
                     releaseChargeDash(player);
                 }
             }
@@ -426,7 +419,7 @@ public class DoomAbilities {
             if (target == player || target instanceof ArmorStand || !target.isAlive()) continue;
             if (target.distanceTo(player) <= 4.35) {
                 target.hurt(player.damageSources().playerAttack(player), 14.0F);
-                stunEntity(target, 40); // 2.0s stun
+                stunEntity(target, 25); // 1.25s stun
                 target.setSecondsOnFire(5);
                 Vec3 push = target.position().subtract(player.position()).normalize().scale(0.30).add(0, 0.25, 0);
                 target.setDeltaMovement(push);
@@ -488,8 +481,8 @@ public class DoomAbilities {
                 e -> e != player && !(e instanceof ArmorStand) && e.isAlive());
         if (!victims.isEmpty()) {
             for (LivingEntity target : victims) {
-                target.hurt(player.damageSources().playerAttack(player), 28.0F);
-                stunEntity(target, 60); // 3 seconds stun
+                target.hurt(player.damageSources().playerAttack(player), 20.0F);
+                stunEntity(target, 40); // 2.0s stun
                 target.setSecondsOnFire(4);
                 Vec3 knock = dir.scale(0.35).add(0.0, 0.25, 0.0);
                 target.setDeltaMovement(knock);
@@ -519,6 +512,7 @@ public class DoomAbilities {
     private static void stopDash(ServerPlayer player, Vec3 finalVel) {
         CompoundTag tag = player.getPersistentData();
         tag.putBoolean(TAG_DASH_ACTIVE, false);
+        tag.putBoolean(TAG_STATUS_IMMUNE, false);
         tag.putInt(TAG_DASH_TICKS, 0);
         tag.putDouble(TAG_DASH_REMAINING, 0.0);
         player.setDeltaMovement(finalVel);

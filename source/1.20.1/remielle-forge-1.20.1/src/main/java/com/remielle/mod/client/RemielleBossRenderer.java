@@ -5,121 +5,121 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.remielle.mod.RemielleMod;
 import com.remielle.mod.entity.RemielleBossEntity;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
-public class RemielleBossRenderer extends HumanoidMobRenderer<RemielleBossEntity, PlayerModel<RemielleBossEntity>> {
-    private static final ResourceLocation BOSS_TEXTURE =
-            new ResourceLocation(RemielleMod.MODID, "textures/entity/remielle_boss.png");
+public class RemielleBossRenderer extends GeoEntityRenderer<RemielleBossEntity> {
     private static final ResourceLocation WINGS_TEXTURE =
             new ResourceLocation(RemielleMod.MODID, "textures/entity/remielle_wings.png");
-
-    private static final double LOD_DIST_SQR = 4096.0D; // 64 blocks
+    private static final double LOD_DIST_SQR = 4096.0D;
 
     public RemielleBossRenderer(EntityRendererProvider.Context context) {
-        super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true), 0.55F);
-        this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()) {
+        super(context, new RemielleBossModel());
+        this.shadowRadius = 0.55F;
+
+        this.addRenderLayer(new BlockAndItemGeoLayer<>(this) {
             @Override
-            public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
-                               RemielleBossEntity entity, float limbSwing, float limbSwingAmount,
-                               float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-                if (RemielleBossRenderer.this.entityRenderDispatcher.distanceToSqr(entity) <= LOD_DIST_SQR) {
-                    super.render(poseStack, buffer, packedLight, entity, limbSwing, limbSwingAmount,
-                            partialTicks, ageInTicks, netHeadYaw, headPitch);
+            protected ItemStack getStackForBone(GeoBone bone, RemielleBossEntity animatable) {
+                if ("right_item".equals(bone.getName())) return animatable.getMainHandItem();
+                if ("left_item".equals(bone.getName())) return animatable.getOffhandItem();
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            protected ItemDisplayContext getTransformTypeForStack(GeoBone bone, ItemStack stack, RemielleBossEntity animatable) {
+                return "left_item".equals(bone.getName())
+                        ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                        : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            }
+
+            @Override
+            protected void renderStackForBone(PoseStack poseStack, GeoBone bone, ItemStack stack,
+                                            RemielleBossEntity animatable, MultiBufferSource bufferSource,
+                                            float partialTick, int packedLight, int packedOverlay) {
+                if (RemielleBossRenderer.this.entityRenderDispatcher.distanceToSqr(animatable) > LOD_DIST_SQR) {
+                    return;
                 }
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+                super.renderStackForBone(poseStack, bone, stack, animatable, bufferSource, partialTick, packedLight, packedOverlay);
+                poseStack.popPose();
             }
         });
-        this.addLayer(new WingsLayer(this));
+
+        this.addRenderLayer(new WingsLayer(this));
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(RemielleBossEntity entity) {
-        return BOSS_TEXTURE;
-    }
-
-    private class WingsLayer extends RenderLayer<RemielleBossEntity, PlayerModel<RemielleBossEntity>> {
-        public WingsLayer(RenderLayerParent<RemielleBossEntity, PlayerModel<RemielleBossEntity>> parent) {
+    private class WingsLayer extends GeoRenderLayer<RemielleBossEntity> {
+        WingsLayer(RemielleBossRenderer parent) {
             super(parent);
         }
 
         @Override
-        public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
-                           RemielleBossEntity entity, float limbSwing, float limbSwingAmount,
-                           float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
+        public void renderForBone(PoseStack poseStack, RemielleBossEntity entity, GeoBone bone,
+                                  RenderType renderType, MultiBufferSource bufferSource,
+                                  VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
             if (entity.isInvisible() || RemielleBossRenderer.this.entityRenderDispatcher.distanceToSqr(entity) > LOD_DIST_SQR) {
                 return;
             }
-
-            boolean p2 = entity.getPhase() == 2;
-            boolean chan = entity.isChanneling();
-            float speed = (p2 || chan) ? 0.24F : 0.14F;
-            float flap = (float) Math.sin(ageInTicks * speed) * ((p2 || chan) ? 14.0F : 7.5F);
-
-            poseStack.pushPose();
-            this.getParentModel().body.translateAndRotate(poseStack);
-            // In PlayerModel body space: +Z is strictly her BACK, -Y is UP, +Y is DOWN
-            poseStack.translate(0.0F, 0.16F, 0.16F);
-
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(WINGS_TEXTURE));
-            for (int side : new int[]{-1, 1}) {
-                // Upper larger pair (angled backward via -side*yawDeg and upward via -side*24)
-                drawWing(poseStack, vc, side,
-                        -side * (28.0F + flap), -side * 24.0F,
-                        1.45F, 0.92F, packedLight, true);
-
-                // Lower swept pair (angled backward and slightly downward)
-                drawWing(poseStack, vc, side,
-                        -side * (22.0F + flap * 0.7F), side * 16.0F,
-                        1.10F, 0.70F, packedLight, false);
-            }
-
-            if (p2 || chan) {
-                VertexConsumer glow = buffer.getBuffer(RenderType.lightning());
+            String name = bone.getName();
+            if ("wings_anchor".equals(name) && (entity.getPhase() == 2 || entity.isChanneling())) {
+                VertexConsumer glow = bufferSource.getBuffer(RenderType.lightning());
                 Matrix4f mat = poseStack.last().pose();
-                float s = p2 ? 1.35F : 1.0F;
+                float s = entity.getPhase() == 2 ? 1.35F : 1.0F;
                 for (int side : new int[]{-1, 1}) {
-                    // Glowing Lumen wing arcs trailing behind her back (+Z)
-                    glow.vertex(mat, side * 0.22F, -0.10F, 0.18F).color(190, 65, 245, 195).endVertex();
-                    glow.vertex(mat, side * 1.35F * s, -0.68F * s, 0.75F).color(250, 120, 220, 240).endVertex();
-                    glow.vertex(mat, side * 1.15F * s, -0.05F, 0.65F).color(215, 70, 165, 210).endVertex();
-                    glow.vertex(mat, side * 0.20F, 0.22F, 0.18F).color(145, 40, 210, 165).endVertex();
+                    glow.vertex(mat, side * 0.22F, 0.10F, 0.18F).color(190, 65, 245, 195).endVertex();
+                    glow.vertex(mat, side * 1.35F * s, 0.68F * s, 0.75F).color(250, 120, 220, 240).endVertex();
+                    glow.vertex(mat, side * 1.15F * s, 0.05F, 0.65F).color(215, 70, 165, 210).endVertex();
+                    glow.vertex(mat, side * 0.20F, -0.22F, 0.18F).color(145, 40, 210, 165).endVertex();
                 }
+                return;
             }
 
-            poseStack.popPose();
-        }
+            int side;
+            boolean upper;
+            if ("wing_upper_r".equals(name)) {
+                side = -1;
+                upper = true;
+            } else if ("wing_upper_l".equals(name)) {
+                side = 1;
+                upper = true;
+            } else if ("wing_lower_r".equals(name)) {
+                side = -1;
+                upper = false;
+            } else if ("wing_lower_l".equals(name)) {
+                side = 1;
+                upper = false;
+            } else {
+                return;
+            }
 
-        private void drawWing(PoseStack poseStack, VertexConsumer vc, int side,
-                              float yawDeg, float rollDeg, float length, float height,
-                              int packedLight, boolean upper) {
-            poseStack.pushPose();
-            poseStack.translate(side * 0.14F, upper ? -0.04F : 0.18F, 0.02F);
-            poseStack.mulPose(Axis.YP.rotationDegrees(yawDeg));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(rollDeg));
-
+            float length = upper ? 1.45F : 1.10F;
+            float height = upper ? 0.92F : 0.70F;
+            VertexConsumer vc = bufferSource.getBuffer(RenderType.entityCutoutNoCull(WINGS_TEXTURE));
             Matrix4f mat = poseStack.last().pose();
             Matrix3f norm = poseStack.last().normal();
 
             float x0 = 0.0F;
             float x1 = side * length;
-            float yTopIn = -height * 0.35F;   // -Y is UP
-            float yTopOut = -height * 0.78F;
-            float yBotOut = height * 0.38F;   // +Y is DOWN
-            float yBotIn = height * 0.22F;
+            // In GeckoLib bone space +Y is UP, -Y is DOWN
+            float yTopIn = height * 0.35F;
+            float yTopOut = height * 0.78F;
+            float yBotOut = -height * 0.38F;
+            float yBotIn = -height * 0.22F;
 
-            // Main wing plane (angled backward +Z)
             vc.vertex(mat, x0, yTopIn, 0.0F).color(255, 255, 255, 255).uv(0.0F, 0.0F)
                     .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(Math.max(packedLight, 0x00A000A0))
                     .normal(norm, 0, 0, 1).endVertex();
@@ -132,8 +132,6 @@ public class RemielleBossRenderer extends HumanoidMobRenderer<RemielleBossEntity
             vc.vertex(mat, x0, yBotIn, 0.0F).color(255, 255, 255, 255).uv(0.0F, 1.0F)
                     .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(Math.max(packedLight, 0x00A000A0))
                     .normal(norm, 0, 0, 1).endVertex();
-
-            poseStack.popPose();
         }
     }
 }

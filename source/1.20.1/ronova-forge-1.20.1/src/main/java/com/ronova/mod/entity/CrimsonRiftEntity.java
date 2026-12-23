@@ -7,11 +7,19 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Visual 3D Crimson Rift with Ronova's glowing seven-petaled Eyes (Natlan sky rift motif).
  */
-public class CrimsonRiftEntity extends Entity {
+public class CrimsonRiftEntity extends Entity implements GeoEntity {
+    private static final RawAnimation ANIM_PULSE = RawAnimation.begin().thenLoop("rift_pulse");
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final EntityDataAccessor<Float> DATA_SCALE =
             SynchedEntityData.defineId(CrimsonRiftEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_SKY_MODE =
@@ -57,6 +65,16 @@ public class CrimsonRiftEntity extends Entity {
 
     public int getMaxLife() {
         return this.entityData.get(DATA_MAX_LIFE);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 4, state -> state.setAndContinue(ANIM_PULSE)));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     @Override

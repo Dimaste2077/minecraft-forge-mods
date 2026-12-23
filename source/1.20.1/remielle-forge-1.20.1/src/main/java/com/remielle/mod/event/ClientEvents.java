@@ -2,10 +2,13 @@ package com.remielle.mod.event;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.remielle.mod.RemielleMod;
+import com.remielle.mod.ability.RemielleAbilities;
 import com.remielle.mod.block.ModBlockEntities;
+import com.remielle.mod.client.ClientHudState;
 import com.remielle.mod.client.RemielleBossChestRenderer;
 import com.remielle.mod.client.RemielleBossRenderer;
 import com.remielle.mod.client.RemielleHudOverlay;
+import com.remielle.mod.client.RemielleWingsVanillaLayer;
 import com.remielle.mod.entity.ModEntities;
 import com.remielle.mod.item.MoonlightBladeItem;
 import com.remielle.mod.network.AbilityPacket;
@@ -13,6 +16,7 @@ import com.remielle.mod.network.ModMessages;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.ArmorStandRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraftforge.api.distmarker.Dist;
@@ -85,6 +89,16 @@ public class ClientEvents {
         }
 
         @SubscribeEvent
+        public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+            for (String skin : event.getSkins()) {
+                var renderer = event.getSkin(skin);
+                if (renderer instanceof PlayerRenderer playerRenderer) {
+                    playerRenderer.addLayer(new RemielleWingsVanillaLayer(playerRenderer));
+                }
+            }
+        }
+
+        @SubscribeEvent
         public static void onRegisterGuiOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("remielle_hud", RemielleHudOverlay.INSTANCE);
         }
@@ -92,27 +106,43 @@ public class ClientEvents {
 
     @Mod.EventBusSubscriber(modid = RemielleMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static class ClientForgeEvents {
+        private static boolean wasJumpDown = false;
+
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null) return;
+            if (mc.player == null) {
+                wasJumpDown = false;
+                return;
+            }
             if (mc.screen != null) {
                 while (STEP_KEY.consumeClick()) {}
                 while (BURST_KEY.consumeClick()) {}
                 while (FLIGHT_KEY.consumeClick()) {}
+                wasJumpDown = false;
                 return;
             }
 
+            boolean holding = RemielleAbilities.isHoldingRemielleBlade(mc.player);
+            boolean soaring = RemielleAbilities.isFlightActive(mc.player);
             while (STEP_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(0));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(0));
             }
             while (BURST_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(1));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(1));
             }
             while (FLIGHT_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(2));
+                if (holding || soaring) ModMessages.sendToServer(new AbilityPacket(2));
             }
+
+            boolean isJumpDown = mc.options.keyJump.isDown();
+            if (isJumpDown && !wasJumpDown && !mc.player.onGround()
+                    && ClientHudState.airDashSec > 0.05F
+                    && RemielleAbilities.hasFullArmorSet(mc.player)) {
+                ModMessages.sendToServer(new AbilityPacket(3));
+            }
+            wasJumpDown = isJumpDown;
         }
 
         @SubscribeEvent

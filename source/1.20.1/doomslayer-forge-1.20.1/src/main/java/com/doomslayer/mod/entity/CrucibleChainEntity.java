@@ -23,8 +23,17 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class CrucibleChainEntity extends ThrowableProjectile {
+public class CrucibleChainEntity extends ThrowableProjectile implements GeoEntity {
+    private static final RawAnimation ANIM_FLYING = RawAnimation.begin().thenLoop("flying");
+    private static final RawAnimation ANIM_HOOKED = RawAnimation.begin().thenPlayAndHold("hooked");
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final EntityDataAccessor<Integer> DATA_OWNER_ID =
             SynchedEntityData.defineId(CrucibleChainEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_HOOKED =
@@ -61,6 +70,17 @@ public class CrucibleChainEntity extends ThrowableProjectile {
 
     public boolean isHooked() {
         return this.entityData.get(DATA_HOOKED);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 4,
+                state -> state.setAndContinue(this.isHooked() ? ANIM_HOOKED : ANIM_FLYING)));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     @Override
@@ -140,8 +160,7 @@ public class CrucibleChainEntity extends ThrowableProjectile {
                 }
                 living.hurt(player.damageSources().playerAttack(player), 10.0F);
                 living.setSecondsOnFire(2);
-                DoomAbilities.stunEntity(living, 35); // 1.75s stun on hook hit
-                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2)); // 2s Slowness III
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1)); // 1.5s Slowness II
                 living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 0));         // 2.5s Weakness I
                 DoomAbilities.recordAbilityHit(player, DoomAbilities.HIT_HOOK);
             }

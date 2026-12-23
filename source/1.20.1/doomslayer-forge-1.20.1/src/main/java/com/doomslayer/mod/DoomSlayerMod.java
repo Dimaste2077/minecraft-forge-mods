@@ -4,6 +4,7 @@ import com.doomslayer.mod.block.ModBlockEntities;
 import com.doomslayer.mod.block.ModBlocks;
 import com.doomslayer.mod.entity.DoomBossEntity;
 import com.doomslayer.mod.entity.ModEntities;
+import com.doomslayer.mod.epicfight.DoomEpicFightBridge;
 import com.doomslayer.mod.item.ModItems;
 import com.doomslayer.mod.network.ModMessages;
 import com.doomslayer.mod.worldgen.ModStructures;
@@ -30,6 +31,7 @@ public class DoomSlayerMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerAttributes);
+        DoomEpicFightBridge.register(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

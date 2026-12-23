@@ -42,15 +42,34 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class RemielleBossEntity extends Monster {
+public class RemielleBossEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
             SynchedEntityData.defineId(RemielleBossEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_CHANNELING =
             SynchedEntityData.defineId(RemielleBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_STATE =
+            SynchedEntityData.defineId(RemielleBossEntity.class, EntityDataSerializers.INT);
+
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_PHASE = RawAnimation.begin().thenPlay("phase_transition");
+    private static final RawAnimation ANIM_CRESCENT_DASH = RawAnimation.begin().thenPlay("crescent_dash");
+    private static final RawAnimation ANIM_LUMEN_PILLARS = RawAnimation.begin().thenPlay("lumen_pillars");
+    private static final RawAnimation ANIM_WING_WAVES = RawAnimation.begin().thenPlay("wing_waves");
+    private static final RawAnimation ANIM_CROSS_BLADES = RawAnimation.begin().thenPlay("cross_blades");
+    private static final RawAnimation ANIM_SOAR_DIVE = RawAnimation.begin().thenPlay("soar_dive");
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private static final DustParticleOptions LUMEN_PINK =
             new DustParticleOptions(new Vector3f(0.95F, 0.45F, 0.88F), 1.6F);
@@ -117,6 +136,7 @@ public class RemielleBossEntity extends Monster {
         super.defineSynchedData();
         this.entityData.define(DATA_PHASE, 1);
         this.entityData.define(DATA_CHANNELING, false);
+        this.entityData.define(DATA_ATTACK_STATE, 0);
     }
 
     public int getPhase() {
@@ -125,6 +145,34 @@ public class RemielleBossEntity extends Monster {
 
     public boolean isChanneling() {
         return this.entityData.get(DATA_CHANNELING);
+    }
+
+    public int getSyncedAttackState() {
+        return this.entityData.get(DATA_ATTACK_STATE);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+            int atk = this.getSyncedAttackState();
+            if (atk == AttackState.PHASE_TRANSITION.ordinal()) return state.setAndContinue(ANIM_PHASE);
+            if (atk == AttackState.P1_CRESCENT_DASH.ordinal()) return state.setAndContinue(ANIM_CRESCENT_DASH);
+            if (atk == AttackState.P1_LUMEN_PILLARS.ordinal() || atk == AttackState.P2_LUMINIZE_TEMPEST.ordinal()) {
+                return state.setAndContinue(ANIM_LUMEN_PILLARS);
+            }
+            if (atk == AttackState.P1_WING_WAVES.ordinal() || atk == AttackState.P1_REFRACTION_RING.ordinal()
+                    || atk == AttackState.P2_VOID_BLOOM.ordinal()) {
+                return state.setAndContinue(ANIM_WING_WAVES);
+            }
+            if (atk == AttackState.P2_CROSS_BLADES.ordinal()) return state.setAndContinue(ANIM_CROSS_BLADES);
+            if (atk == AttackState.P2_SOAR_ENTRY_SLAM.ordinal()) return state.setAndContinue(ANIM_SOAR_DIVE);
+            return state.isMoving() ? state.setAndContinue(ANIM_WALK) : state.setAndContinue(ANIM_IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     public void setArenaCenter(BlockPos center) {
@@ -282,6 +330,7 @@ public class RemielleBossEntity extends Monster {
         this.bossEvent.setName(Component.translatable("entity.remielle.remielle_boss.phase2"));
         this.bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
         this.attackState = AttackState.PHASE_TRANSITION;
+        this.entityData.set(DATA_ATTACK_STATE, AttackState.PHASE_TRANSITION.ordinal());
         this.attackTick = 0;
         this.entityData.set(DATA_CHANNELING, true);
         this.setNoGravity(true);
@@ -312,10 +361,12 @@ public class RemielleBossEntity extends Monster {
                 default -> AttackState.P2_VOID_BLOOM;
             };
         }
+        this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
     }
 
     private void endAttack() {
         this.attackState = AttackState.NONE;
+        this.entityData.set(DATA_ATTACK_STATE, 0);
         this.attackTick = 0;
         this.entityData.set(DATA_CHANNELING, false);
         this.setNoGravity(false);

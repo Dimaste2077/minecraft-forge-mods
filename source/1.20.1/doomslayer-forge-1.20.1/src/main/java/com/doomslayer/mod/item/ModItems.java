@@ -49,7 +49,7 @@ public class ModItems {
 
         @Override
         public float getAttackDamageBonus() {
-            return 5.0F;
+            return 2.5F; // 1 + 2.5 + 10 = 13.5 melee dmg
         }
 
         @Override
@@ -72,13 +72,13 @@ public class ModItems {
             () -> new CrucibleItem(
                     CRUCIBLE_TIER,
                     10,
-                    -2.2F,
+                    -2.45F, // 1.55 attack speed
                     new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()
             ));
 
     public static final ArmorMaterial DOOM_ARMOR_MATERIAL = new ArmorMaterial() {
         private static final int[] BASE_DURABILITY = {13, 15, 16, 11};
-        private static final int[] DEFENSE = {6, 10, 12, 6};
+        private static final int[] DEFENSE = {5, 8, 10, 5}; // 28 total (Heavy Assault)
 
         @Override
         public int getDurabilityForType(ArmorItem.Type type) {

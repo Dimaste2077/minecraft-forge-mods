@@ -5,6 +5,8 @@ import com.ronova.mod.block.ModBlocks;
 import com.ronova.mod.entity.ModEntities;
 import com.ronova.mod.entity.RonovaBossEntity;
 import com.ronova.mod.entity.TrainingDummyEntity;
+import com.ronova.mod.epicfight.RonovaEpicFightBridge;
+import com.ronova.mod.epicfight.RonovaEpicFightClientBridge;
 import com.ronova.mod.item.ModItems;
 import com.ronova.mod.network.ModMessages;
 import com.ronova.mod.worldgen.ModStructures;
@@ -31,6 +33,8 @@ public class RonovaMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerAttributes);
+        RonovaEpicFightBridge.register(modEventBus);
+        RonovaEpicFightClientBridge.registerIfLoaded(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

@@ -52,7 +52,7 @@ public class ArlecchinoAbilities {
         return main.is(ModItems.CRIMSON_MOON_SCYTHE.get()) || off.is(ModItems.CRIMSON_MOON_SCYTHE.get());
     }
 
-    public static boolean hasFullArmorSet(ServerPlayer player) {
+    public static boolean hasFullArmorSet(LivingEntity player) {
         return player.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.ARLECCHINO_HELMET.get())
                 && player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.ARLECCHINO_CHESTPLATE.get())
                 && player.getItemBySlot(EquipmentSlot.LEGS).is(ModItems.ARLECCHINO_LEGGINGS.get())
@@ -60,10 +60,23 @@ public class ArlecchinoAbilities {
     }
 
     /**
-     * Full-set passive "Bond of Life" (3 min CD):
-     * On lethal hit -> revives, knocks back enemies 3-4 blocks with explosion, stuns 2s, grants Regeneration (3s).
+     * Risk Scaling: +1% scythe & ability damage per 2% missing HP (max +25% at <= 50% HP).
      */
-    public static boolean tryTriggerBondOfLifeRevive(ServerPlayer player) {
+    public static float getRiskDamageMultiplier(LivingEntity entity) {
+        if (!hasFullArmorSet(entity)) return 1.0F;
+        float maxHp = entity.getMaxHealth();
+        if (maxHp <= 0.0F) return 1.0F;
+        float missingPct = Math.max(0.0F, Math.min(100.0F, ((maxHp - entity.getHealth()) / maxHp) * 100.0F));
+        float bonusPct = Math.min(25.0F, missingPct * 0.5F);
+        return 1.0F + bonusPct / 100.0F;
+    }
+
+    /**
+     * Full-set passive "Debt Deferral" (75s CD):
+     * On lethal hit or HP <= 20% -> prevents death (keeps min 2.0 HP), cleanses stuns & debuffs,
+     * grants +6.0 HP Absorption shield (4s) and a 4.5-block shockwave stunning enemies for 1.2s.
+     */
+    public static boolean tryTriggerDebtDeferral(ServerPlayer player) {
         if (!hasFullArmorSet(player)) {
             return false;
         }
@@ -75,40 +88,33 @@ public class ArlecchinoAbilities {
             return false;
         }
 
-        data.putLong(TAG_PASSIVE_CD_UNTIL, now + 6000L); // 5 minutes (300s) cooldown
+        data.putLong(TAG_PASSIVE_CD_UNTIL, now + 1500L); // 75s cooldown
+        data.putLong("arlecchino_debt_shield_until", now + 80L); // 4s Absorption window
 
         clearNegativeEffectsAndStuns(player);
-        player.setHealth(4.0F); // Revive with 2 hearts + 2s Regeneration I
-        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 2.0F));
-        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40, 0));
+        player.setHealth(Math.max(2.0F, player.getHealth()));
+        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 6.0F));
 
         Vec3 pos = player.position();
-        level.explode(player, pos.x, pos.y + 0.5, pos.z, 2.5F, Level.ExplosionInteraction.NONE);
-
         level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE,
                 SoundSource.PLAYERS, 1.0F, 0.85F);
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
                 SoundSource.PLAYERS, 0.9F, 1.05F);
 
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, pos.x, pos.y + 1.0, pos.z, 35, 0.6, 0.8, 0.6, 0.35);
-        level.sendParticles(ParticleTypes.FLASH, pos.x, pos.y + 1.0, pos.z, 2, 0.2, 0.2, 0.2, 0);
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.x, pos.y + 0.6, pos.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, pos.x, pos.y + 1.0, pos.z, 30, 0.6, 0.8, 0.6, 0.30);
         spawnCrimsonRing(level, pos.add(0, 0.4, 0), 2.2, 24);
-        spawnCrimsonRing(level, pos.add(0, 0.7, 0), 4.2, 34);
+        spawnCrimsonRing(level, pos.add(0, 0.7, 0), 4.5, 34);
 
-        // Knock back enemies 3-4 blocks & stun them for 2 seconds
-        AABB area = player.getBoundingBox().inflate(5.5);
+        AABB area = player.getBoundingBox().inflate(4.5);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area)) {
-            if (target == player || !target.isAlive()) continue;
+            if (target == player || !target.isAlive() || target.distanceTo(player) > 4.6F) continue;
             Vec3 push = target.position().subtract(pos);
             Vec3 horiz = new Vec3(push.x, 0.0, push.z);
-            if (horiz.lengthSqr() < 0.001) {
-                horiz = new Vec3(1.0, 0.0, 0.0);
-            } else {
-                horiz = horiz.normalize();
-            }
-            target.setDeltaMovement(horiz.scale(1.35).add(0.0, 0.42, 0.0));
+            horiz = horiz.lengthSqr() < 0.001 ? new Vec3(1.0, 0.0, 0.0) : horiz.normalize();
+            target.setDeltaMovement(horiz.scale(1.25).add(0.0, 0.38, 0.0));
             target.hurtMarked = true;
-            applyStun(target, 40L); // 2 seconds stun
+            applyStun(target, 24L); // 1.2s stun
         }
 
         player.displayClientMessage(Component.translatable("message.arlecchino.bond_revive"), true);
@@ -133,8 +139,9 @@ public class ArlecchinoAbilities {
 
         data.putLong(TAG_MASQUE_UNTIL, now + 180L);   // 9s Masque stance
         data.putLong(TAG_SKILL_CD_UNTIL, now + 220L); // 11s cooldown
+        com.arlecchino.mod.epicfight.ArlecchinoEpicFightBridge.playSkill(player, com.arlecchino.mod.epicfight.ArlecchinoEpicFightBridge.SkillAnim.ALL_IS_ASH);
 
-        player.heal(4.0F); // Restore 2 hearts on E activation
+        player.heal(2.0F); // Reduced instant E heal (+1 heart); sustain shifted to combat lifesteal
 
         Vec3 look = player.getLookAngle();
         Vec3 dash = new Vec3(look.x, 0.12, look.z).normalize().scale(1.3);
@@ -166,6 +173,7 @@ public class ArlecchinoAbilities {
             }
         }
 
+        float riskMult = getRiskDamageMultiplier(player);
         AABB box = player.getBoundingBox().inflate(5.5);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box)) {
             if (target == player || !target.isAlive()) continue;
@@ -173,7 +181,7 @@ public class ArlecchinoAbilities {
             double dist = toTarget.length();
             double dot = dist > 0.001 ? toTarget.normalize().dot(look) : 1.0;
             if (dist <= 3.0 || (dist <= 5.5 && dot > 0.1)) {
-                target.hurt(level.damageSources().inFire(), 8.5F);
+                target.hurt(level.damageSources().inFire(), 8.5F * riskMult);
                 target.setSecondsOnFire(5);
                 target.addEffect(new MobEffectInstance(MobEffects.WITHER, 120, 0));
 
@@ -205,9 +213,10 @@ public class ArlecchinoAbilities {
 
         data.putLong(TAG_BURST_CD_UNTIL, now + 400L); // 20s cooldown
         data.putLong(TAG_MASQUE_UNTIL, now + 200L);   // 10s Masque stance
+        com.arlecchino.mod.epicfight.ArlecchinoEpicFightBridge.playSkill(player, com.arlecchino.mod.epicfight.ArlecchinoEpicFightBridge.SkillAnim.BALEMOON_RISING);
 
         clearNegativeEffectsAndStuns(player);
-        player.heal(4.0F);
+        player.heal(2.0F); // Reduced instant Q heal
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 0, false, false));
 
         level.playSound(null, player.blockPosition(), SoundEvents.WITHER_SHOOT,
@@ -230,11 +239,12 @@ public class ArlecchinoAbilities {
         }
         spawnBalemoonWings(level, player);
 
+        float riskMult = getRiskDamageMultiplier(player);
         AABB area = player.getBoundingBox().inflate(6.8);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area);
         for (LivingEntity target : targets) {
             if (target == player || !target.isAlive()) continue;
-            target.hurt(level.damageSources().magic(), 10.0F);
+            target.hurt(level.damageSources().magic(), 10.0F * riskMult);
             target.setSecondsOnFire(6);
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
             target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
@@ -263,12 +273,13 @@ public class ArlecchinoAbilities {
 
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.55, 0);
 
+        float riskMult = getRiskDamageMultiplier(player);
         CompoundTag tData = target.getPersistentData();
         int marks = tData.getInt(TAG_TARGET_BLOOD_DEBT);
         long expiry = tData.getLong(TAG_TARGET_BLOOD_EXPIRY);
         if (marks > 0 && now < expiry) {
             tData.putInt(TAG_TARGET_BLOOD_DEBT, marks - 1);
-            target.hurt(level.damageSources().magic(), 5.0F);
+            target.hurt(level.damageSources().magic(), 3.5F * riskMult);
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 1));
             float newAbs = Math.min(4.0F, player.getAbsorptionAmount() + 1.0F);
             player.setAbsorptionAmount(newAbs);
@@ -278,7 +289,7 @@ public class ArlecchinoAbilities {
         if (masqueActive) {
             CompoundTag pData = player.getPersistentData();
             if (now >= pData.getLong(TAG_LIFESTEAL_CD_UNTIL)) {
-                player.heal(0.5F);
+                player.heal(1.2F);
                 pData.putLong(TAG_LIFESTEAL_CD_UNTIL, now + 10L);
             }
             spawnScytheCrescent(level, hitPos, player.getLookAngle(), 2.5);
@@ -291,7 +302,7 @@ public class ArlecchinoAbilities {
             AABB cleaveBox = target.getBoundingBox().inflate(3.6);
             for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, cleaveBox)) {
                 if (nearby != player && nearby.isAlive()) {
-                    nearby.hurt(level.damageSources().inFire(), 5.5F);
+                    nearby.hurt(level.damageSources().inFire(), 3.5F * riskMult);
                     nearby.setSecondsOnFire(4);
                 }
             }
@@ -304,6 +315,14 @@ public class ArlecchinoAbilities {
     public static void onPlayerTick(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
+        long shieldUntil = player.getPersistentData().getLong("arlecchino_debt_shield_until");
+        if (shieldUntil > 0L && now >= shieldUntil) {
+            player.getPersistentData().remove("arlecchino_debt_shield_until");
+            if (!player.hasEffect(MobEffects.ABSORPTION) && player.getAbsorptionAmount() > 0.0F) {
+                player.setAbsorptionAmount(Math.max(0.0F, player.getAbsorptionAmount() - 6.0F));
+            }
+        }
+
         long masqueUntil = player.getPersistentData().getLong(TAG_MASQUE_UNTIL);
         boolean masqueActive = now < masqueUntil;
 
@@ -391,6 +410,7 @@ public class ArlecchinoAbilities {
         }
 
         data.putLong(TAG_THROW_CD_UNTIL, now + 600L); // 30 seconds cooldown
+        com.arlecchino.mod.epicfight.ArlecchinoEpicFightBridge.playSkill(player, com.arlecchino.mod.epicfight.ArlecchinoEpicFightBridge.SkillAnim.THROW_SCYTHE);
 
         ItemStack copy = held.copy();
         copy.setCount(1);

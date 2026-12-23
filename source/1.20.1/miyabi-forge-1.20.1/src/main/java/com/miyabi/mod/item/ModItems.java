@@ -58,7 +58,7 @@ public class ModItems {
 
     public static final ArmorMaterial MIYABI_ARMOR_MATERIAL = new ArmorMaterial() {
         private static final int[] BASE_DURABILITY = {13, 15, 16, 11};
-        private static final int[] DEFENSE = {6, 10, 12, 6};
+        private static final int[] DEFENSE = {3, 5, 7, 3}; // 18 total (Assassin)
 
         @Override
         public int getDurabilityForType(ArmorItem.Type type) {
@@ -85,7 +85,7 @@ public class ModItems {
         @Override public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_NETHERITE; }
         @Override public Ingredient getRepairIngredient() { return Ingredient.of(FROSTBURN_CRYSTAL.get()); }
         @Override public String getName() { return MiyabiMod.MODID + ":miyabi"; }
-        @Override public float getToughness() { return 6.0F; }
+        @Override public float getToughness() { return 2.0F; }
         @Override public float getKnockbackResistance() { return 0.2F; }
     };
 

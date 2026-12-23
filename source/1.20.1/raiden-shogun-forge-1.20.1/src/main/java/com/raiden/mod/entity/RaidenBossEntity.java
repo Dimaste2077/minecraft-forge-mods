@@ -46,15 +46,37 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class RaidenBossEntity extends Monster {
+public class RaidenBossEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
             SynchedEntityData.defineId(RaidenBossEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_CHANNELING =
             SynchedEntityData.defineId(RaidenBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_STATE =
+            SynchedEntityData.defineId(RaidenBossEntity.class, EntityDataSerializers.INT);
+
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_PHASE = RawAnimation.begin().thenPlay("phase_transition");
+    private static final RawAnimation ANIM_THUNDER_DASH = RawAnimation.begin().thenPlay("thunder_dash");
+    private static final RawAnimation ANIM_LIGHTNING_PILLARS = RawAnimation.begin().thenPlay("lightning_pillars");
+    private static final RawAnimation ANIM_FOUR_ILLUSIONS = RawAnimation.begin().thenPlay("four_illusions");
+    private static final RawAnimation ANIM_EYE_OF_THUNDER = RawAnimation.begin().thenPlay("eye_of_thunder");
+    private static final RawAnimation ANIM_CRESCENT_BLADES = RawAnimation.begin().thenPlay("crescent_blades");
+    private static final RawAnimation ANIM_JUMPING_RINGS = RawAnimation.begin().thenPlay("jumping_rings");
+    private static final RawAnimation ANIM_SUSANOO_SLASH = RawAnimation.begin().thenPlay("susanoo_slash");
+    private static final RawAnimation ANIM_CLOUD_PALM = RawAnimation.begin().thenPlay("thunder_cloud_palm");
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private static final DustParticleOptions ELECTRO_DUST =
             new DustParticleOptions(new Vector3f(0.65F, 0.24F, 1.0F), 1.6F);
@@ -124,6 +146,7 @@ public class RaidenBossEntity extends Monster {
         super.defineSynchedData();
         this.entityData.define(DATA_PHASE, 1);
         this.entityData.define(DATA_CHANNELING, false);
+        this.entityData.define(DATA_ATTACK_STATE, 0);
     }
 
     public int getPhase() {
@@ -132,6 +155,32 @@ public class RaidenBossEntity extends Monster {
 
     public boolean isChanneling() {
         return this.entityData.get(DATA_CHANNELING);
+    }
+
+    public int getSyncedAttackState() {
+        return this.entityData.get(DATA_ATTACK_STATE);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+            int atk = this.getSyncedAttackState();
+            if (atk == AttackState.PHASE_TRANSITION.ordinal()) return state.setAndContinue(ANIM_PHASE);
+            if (atk == AttackState.P1_THUNDER_DASH.ordinal()) return state.setAndContinue(ANIM_THUNDER_DASH);
+            if (atk == AttackState.P1_LIGHTNING_PILLARS.ordinal()) return state.setAndContinue(ANIM_LIGHTNING_PILLARS);
+            if (atk == AttackState.P1_FOUR_ILLUSIONS.ordinal()) return state.setAndContinue(ANIM_FOUR_ILLUSIONS);
+            if (atk == AttackState.P1_EYE_OF_THUNDER.ordinal()) return state.setAndContinue(ANIM_EYE_OF_THUNDER);
+            if (atk == AttackState.P2_CRESCENT_BLADES.ordinal()) return state.setAndContinue(ANIM_CRESCENT_BLADES);
+            if (atk == AttackState.P2_JUMPING_RINGS.ordinal()) return state.setAndContinue(ANIM_JUMPING_RINGS);
+            if (atk == AttackState.P2_SUSANOO_SLASH.ordinal()) return state.setAndContinue(ANIM_SUSANOO_SLASH);
+            if (atk == AttackState.P2_THUNDER_CLOUD_PALM.ordinal()) return state.setAndContinue(ANIM_CLOUD_PALM);
+            return state.isMoving() ? state.setAndContinue(ANIM_WALK) : state.setAndContinue(ANIM_IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     public void setArenaCenter(BlockPos center) {
@@ -336,6 +385,7 @@ public class RaidenBossEntity extends Monster {
         this.entityData.set(DATA_PHASE, 2);
         this.bossEvent.setName(Component.translatable("entity.raidenshogun.raiden_boss.phase2"));
         this.attackState = AttackState.PHASE_TRANSITION;
+        this.entityData.set(DATA_ATTACK_STATE, AttackState.PHASE_TRANSITION.ordinal());
         this.attackTick = 0;
         this.entityData.set(DATA_CHANNELING, true);
         this.setNoGravity(true);
@@ -368,10 +418,12 @@ public class RaidenBossEntity extends Monster {
                 default -> AttackState.P2_THUNDER_CLOUD_PALM;
             };
         }
+        this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
     }
 
     private void endAttack() {
         this.attackState = AttackState.NONE;
+        this.entityData.set(DATA_ATTACK_STATE, 0);
         this.attackTick = 0;
         this.entityData.set(DATA_CHANNELING, false);
         this.setNoGravity(false);

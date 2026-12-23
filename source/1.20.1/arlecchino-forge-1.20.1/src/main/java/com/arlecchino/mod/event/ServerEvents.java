@@ -93,9 +93,22 @@ public class ServerEvents {
             if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 int pieces = countArlecchinoArmorPieces(player);
                 if (pieces > 0) {
-                    event.setAmount(event.getAmount() * (1.0F - pieces * 0.10F));
+                    event.setAmount(event.getAmount() * (1.0F - pieces * 0.0625F)); // -6.25%/piece (-25% at 4/4)
                 }
             }
+            if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                player.server.execute(() -> {
+                    if (player.isAlive() && player.getHealth() <= player.getMaxHealth() * 0.20F) {
+                        ArlecchinoAbilities.tryTriggerDebtDeferral(player);
+                    }
+                });
+            }
+        }
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker
+                && ArlecchinoAbilities.isHoldingScythe(attacker)
+                && event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                && !event.getSource().isIndirect()) {
+            event.setAmount(event.getAmount() * ArlecchinoAbilities.getRiskDamageMultiplier(attacker));
         }
     }
 
@@ -182,7 +195,7 @@ public class ServerEvents {
         if (event.getEntity().level().isClientSide) return;
         if (event.getEntity() instanceof ServerPlayer player) {
             float effectiveHealth = player.getHealth() + player.getAbsorptionAmount();
-            if (event.getAmount() >= effectiveHealth && ArlecchinoAbilities.tryTriggerBondOfLifeRevive(player)) {
+            if (event.getAmount() >= effectiveHealth && ArlecchinoAbilities.tryTriggerDebtDeferral(player)) {
                 event.setCanceled(true);
             }
         }
@@ -192,7 +205,7 @@ public class ServerEvents {
     public static void onLivingDeath(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide) return;
         if (event.getEntity() instanceof ServerPlayer player
-                && ArlecchinoAbilities.tryTriggerBondOfLifeRevive(player)) {
+                && ArlecchinoAbilities.tryTriggerDebtDeferral(player)) {
             event.setCanceled(true);
         }
     }

@@ -65,11 +65,6 @@ public class ServerEvents {
             event.setCanceled(true);
             return;
         }
-        if (event.getEntity() instanceof ServerPlayer player) {
-            if (RaidenAbilities.tryStormDodgeOrTrigger(player, event.getSource())) {
-                event.setCanceled(true);
-            }
-        }
     }
 
     @SubscribeEvent
@@ -109,8 +104,11 @@ public class ServerEvents {
             if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 int pieces = countRaidenArmorPieces(player);
                 if (pieces > 0) {
-                    event.setAmount(event.getAmount() * (1.0F - pieces * 0.10F));
+                    event.setAmount(event.getAmount() * (1.0F - pieces * 0.0625F)); // -6.25%/piece (-25% at 4/4)
                 }
+            }
+            if (event.getSource().getEntity() != null) {
+                player.server.execute(() -> RaidenAbilities.tryTriggerStormOfEternity(player));
             }
         }
         if (event.getSource().getEntity() instanceof ServerPlayer attacker

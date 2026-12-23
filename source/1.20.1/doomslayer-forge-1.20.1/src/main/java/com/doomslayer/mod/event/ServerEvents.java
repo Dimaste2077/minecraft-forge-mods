@@ -125,7 +125,7 @@ public class ServerEvents {
             if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 int pieces = countDoomArmorPieces(player);
                 if (pieces > 0) {
-                    event.setAmount(event.getAmount() * (1.0F - pieces * 0.10F));
+                    event.setAmount(event.getAmount() * (1.0F - pieces * 0.0875F)); // -8.75%/piece (-35% at 4/4)
                 }
             }
         }

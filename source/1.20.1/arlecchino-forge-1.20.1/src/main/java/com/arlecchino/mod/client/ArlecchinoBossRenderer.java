@@ -1,89 +1,107 @@
 package com.arlecchino.mod.client;
 
-import com.arlecchino.mod.ArlecchinoMod;
 import com.arlecchino.mod.entity.ArlecchinoBossEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
-public class ArlecchinoBossRenderer extends HumanoidMobRenderer<ArlecchinoBossEntity, PlayerModel<ArlecchinoBossEntity>> {
-    private static final ResourceLocation BOSS_TEXTURE =
-            new ResourceLocation(ArlecchinoMod.MODID, "textures/entity/arlecchino_boss.png");
-
-    private static final double AURA_LOD_DIST_SQR = 2304.0D; // 48 blocks
+public class ArlecchinoBossRenderer extends GeoEntityRenderer<ArlecchinoBossEntity> {
+    private static final double AURA_LOD_DIST_SQR = 2304.0D;
 
     public ArlecchinoBossRenderer(EntityRendererProvider.Context context) {
-        super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.55F);
-        this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
-    }
+        super(context, new ArlecchinoBossModel());
+        this.shadowRadius = 0.55F;
 
-    @Override
-    public ResourceLocation getTextureLocation(ArlecchinoBossEntity entity) {
-        return BOSS_TEXTURE;
-    }
+        this.addRenderLayer(new BlockAndItemGeoLayer<>(this) {
+            @Override
+            protected ItemStack getStackForBone(GeoBone bone, ArlecchinoBossEntity animatable) {
+                return "right_item".equals(bone.getName()) ? animatable.getMainHandItem() : ItemStack.EMPTY;
+            }
 
-    @Override
-    public void render(ArlecchinoBossEntity entity, float entityYaw, float partialTicks,
-                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+            @Override
+            protected ItemDisplayContext getTransformTypeForStack(GeoBone bone, ItemStack stack, ArlecchinoBossEntity animatable) {
+                return ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            }
 
-        if ((entity.getPhase() == 2 || entity.isBlockingStance())
-                && this.entityRenderDispatcher.distanceToSqr(entity) <= AURA_LOD_DIST_SQR) {
-            renderBalemoonWings(entity, partialTicks, poseStack, buffer);
-        }
-    }
-
-    private void renderBalemoonWings(ArlecchinoBossEntity entity, float partialTicks,
-                                     PoseStack poseStack, MultiBufferSource buffer) {
-        poseStack.pushPose();
-        float bodyYaw = entity.yBodyRotO + (entity.yBodyRot - entity.yBodyRotO) * partialTicks;
-        poseStack.translate(0.0, 1.32, 0.0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.translate(0.0, 0.0, -0.22);
-
-        float flap = (float) Math.sin((entity.tickCount + partialTicks) * 0.16F) * 6.0F;
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
-
-        int pairs = entity.getPhase() == 2 ? 3 : 1;
-        for (int p = 0; p < pairs; p++) {
-            float yOffset = (1 - p) * 0.18F;
-            float baseAngleZ = (p == 0 ? 32.0F : p == 1 ? 6.0F : -22.0F) + flap * (p == 0 ? 1.0F : 0.6F);
-            float length = p == 1 ? 2.15F : 1.75F;
-
-            for (int side = -1; side <= 1; side += 2) {
+            @Override
+            protected void renderStackForBone(PoseStack poseStack, GeoBone bone, ItemStack stack,
+                                            ArlecchinoBossEntity animatable, MultiBufferSource bufferSource,
+                                            float partialTick, int packedLight, int packedOverlay) {
+                if (ArlecchinoBossRenderer.this.entityRenderDispatcher.distanceToSqr(animatable) > AURA_LOD_DIST_SQR) {
+                    return;
+                }
                 poseStack.pushPose();
-                poseStack.translate(side * 0.14, yOffset, 0.0);
-                poseStack.mulPose(Axis.YP.rotationDegrees(side * -22.0F));
-                poseStack.mulPose(Axis.ZP.rotationDegrees(side * baseAngleZ));
-                drawWingBlade(poseStack.last().pose(), vc, side, length);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+                super.renderStackForBone(poseStack, bone, stack, animatable, bufferSource, partialTick, packedLight, packedOverlay);
                 poseStack.popPose();
             }
-        }
+        });
 
-        poseStack.popPose();
+        this.addRenderLayer(new BalemoonWingsLayer(this));
     }
 
-    private static void drawWingBlade(Matrix4f mat, VertexConsumer vc, int side, float len) {
-        float x0 = 0.0F;
-        float x1 = side * len * 0.45F;
-        float x2 = side * len;
-        float yTop = 0.22F;
-        float yMid = 0.34F;
-        float yBot = -0.14F;
+    private class BalemoonWingsLayer extends GeoRenderLayer<ArlecchinoBossEntity> {
+        BalemoonWingsLayer(ArlecchinoBossRenderer parent) {
+            super(parent);
+        }
 
-        // Glowing crimson inner web + dark crimson edge
-        vc.vertex(mat, x0, yTop, 0.0F).color(210, 22, 42, 200).endVertex();
-        vc.vertex(mat, x1, yMid, -0.04F).color(255, 68, 76, 220).endVertex();
-        vc.vertex(mat, x2, 0.04F, -0.06F).color(140, 12, 24, 175).endVertex();
-        vc.vertex(mat, x1, yBot, -0.02F).color(45, 6, 12, 210).endVertex();
+        @Override
+        public void renderForBone(PoseStack poseStack, ArlecchinoBossEntity entity, GeoBone bone,
+                                  RenderType renderType, MultiBufferSource bufferSource,
+                                  VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+            if (entity.isInvisible() || ArlecchinoBossRenderer.this.entityRenderDispatcher.distanceToSqr(entity) > AURA_LOD_DIST_SQR) {
+                return;
+            }
+            boolean p2 = entity.getPhase() == 2;
+            if (!p2 && !entity.isBlockingStance()) {
+                return;
+            }
+
+            String name = bone.getName();
+            int side;
+            float len;
+            if ("wing_top_r".equals(name)) {
+                side = -1;
+                len = 1.75F;
+            } else if ("wing_top_l".equals(name)) {
+                side = 1;
+                len = 1.75F;
+            } else if (p2 && "wing_mid_r".equals(name)) {
+                side = -1;
+                len = 2.15F;
+            } else if (p2 && "wing_mid_l".equals(name)) {
+                side = 1;
+                len = 2.15F;
+            } else if (p2 && "wing_low_r".equals(name)) {
+                side = -1;
+                len = 1.75F;
+            } else if (p2 && "wing_low_l".equals(name)) {
+                side = 1;
+                len = 1.75F;
+            } else {
+                return;
+            }
+
+            VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+            Matrix4f mat = poseStack.last().pose();
+            float x0 = 0.0F;
+            float x1 = side * len * 0.45F;
+            float x2 = side * len;
+            vc.vertex(mat, x0, 0.22F, 0.0F).color(210, 22, 42, 200).endVertex();
+            vc.vertex(mat, x1, 0.34F, 0.04F).color(255, 68, 76, 220).endVertex();
+            vc.vertex(mat, x2, 0.04F, 0.06F).color(140, 12, 24, 175).endVertex();
+            vc.vertex(mat, x1, -0.14F, 0.02F).color(45, 6, 12, 210).endVertex();
+        }
     }
 }

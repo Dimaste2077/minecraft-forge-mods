@@ -33,7 +33,10 @@ import java.util.List;
 public class RemielleAbilities {
     public static final String TAG_STEP_CD = "remielle_step_cd_until";
     public static final String TAG_BURST_CD = "remielle_burst_cd_until";
-    public static final String TAG_PASSIVE_CD = "remielle_passive_cd_until";
+    public static final String TAG_AIR_DASH_UNTIL = "remielle_air_dash_until";
+    public static final String TAG_AIR_DASH_READY = "remielle_air_dash_ready";
+    public static final String TAG_LUNAR_SHIELD_UNTIL = "remielle_lunar_shield_until";
+    public static final String TAG_LUNAR_GLIDE_CD = "remielle_lunar_glide_cd_until";
     public static final String TAG_RADIANCE = "remielle_radiance_stacks";
     public static final String TAG_WING_UNTIL = "remielle_wing_until";
     public static final String TAG_FLIGHT_UNTIL = "remielle_flight_until";
@@ -53,9 +56,9 @@ public class RemielleAbilities {
 
     private static final int STEP_CD_TICKS = 10 * 20;    // 10s
     private static final int BURST_CD_TICKS = 20 * 20;   // 20s
-    private static final int PASSIVE_CD_TICKS = 45 * 20; // 45s
     private static final int WING_DURATION = 7 * 20;     // 7s
     private static final int FLIGHT_DURATION = 70;       // 3.5s aerial glide
+    private static final int LUNAR_GLIDE_CD_TICKS = 90;  // 4.5s internal CD for Lunar Glide buff/shield/reset
     private static final int MAX_RADIANCE = 3;
 
     public static final DustParticleOptions LUMEN_PINK =
@@ -278,8 +281,11 @@ public class RemielleAbilities {
         level.getChunkSource().broadcastAndSend(player,
                 new net.minecraft.network.protocol.game.ClientboundAnimatePacket(player, 3));
 
+        // 2.5 physical + 1.5 magic (= 4.0 total) bypassing i-frames
         target.invulnerableTime = 0;
-        target.hurt(player.damageSources().playerAttack(player), 5.5F);
+        target.hurt(player.damageSources().playerAttack(player), 2.5F);
+        target.invulnerableTime = 0;
+        target.hurt(player.damageSources().indirectMagic(player, player), 1.5F);
         spawnXSlash(level, target.position().add(0, target.getBbHeight() * 0.55, 0));
         level.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_BREAK,
                 SoundSource.PLAYERS, 0.85F, 1.45F);
@@ -294,11 +300,52 @@ public class RemielleAbilities {
         target.hurt(player.damageSources().indirectMagic(player, player), 3.0F);
         addRadianceStacks(player, 1);
 
+        // Full 4/4 Passive "Lunar Glide" (4.5s ICD): Speed II (2.5s), +2.0 HP shield (3s), resets 1 air-dash / double-jump (4s window)
+        if (hasFullArmorSet(player)) {
+            long now = level.getGameTime();
+            CompoundTag data = player.getPersistentData();
+            if (now >= data.getLong(TAG_LUNAR_GLIDE_CD)) {
+                data.putLong(TAG_LUNAR_GLIDE_CD, now + LUNAR_GLIDE_CD_TICKS);
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 50, 1, false, false, true));
+                player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 2.0F));
+                data.putLong(TAG_LUNAR_SHIELD_UNTIL, now + 60L); // 3s shield
+                data.putBoolean(TAG_AIR_DASH_READY, true);
+                data.putLong(TAG_AIR_DASH_UNTIL, now + 80L); // 4s window
+            }
+        }
+
         Vec3 p = target.position().add(0, target.getBbHeight() * 0.6, 0);
         level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 10, 0.25, 0.35, 0.25, 0.05);
         level.sendParticles(LUMEN_ICE, p.x, p.y, p.z, 12, 0.35, 0.35, 0.35, 0.04);
         level.playSound(null, target.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 1.0F, 1.35F);
+    }
+
+    public static void performLunarAirDash(ServerPlayer player) {
+        if (!hasFullArmorSet(player) || player.onGround() || !(player.level() instanceof ServerLevel level)) {
+            return;
+        }
+        long now = level.getGameTime();
+        CompoundTag data = player.getPersistentData();
+        if (!data.getBoolean(TAG_AIR_DASH_READY) || now > data.getLong(TAG_AIR_DASH_UNTIL)) {
+            return;
+        }
+        data.putBoolean(TAG_AIR_DASH_READY, false);
+        data.remove(TAG_AIR_DASH_UNTIL);
+        data.putLong(TAG_NOFALL_UNTIL, now + 45L);
+        com.remielle.mod.epicfight.RemielleEpicFightBridge.playSkill(player, com.remielle.mod.epicfight.RemielleEpicFightBridge.SkillAnim.AIR_DASH);
+
+        Vec3 look = player.getLookAngle();
+        Vec3 horiz = new Vec3(look.x, 0.0, look.z);
+        horiz = horiz.lengthSqr() > 1e-4 ? horiz.normalize() : new Vec3(0, 0, 1);
+        player.setDeltaMovement(horiz.x * 0.90D, Math.max(0.54D, look.y * 0.35D + 0.50D), horiz.z * 0.90D);
+        player.hurtMarked = true;
+        player.fallDistance = 0.0F;
+
+        Vec3 p = player.position();
+        spawnRing(level, p.add(0, 0.25, 0), 1.6, 16, LUMEN_ICE);
+        level.sendParticles(ParticleTypes.END_ROD, p.x, p.y + 0.5, p.z, 12, 0.3, 0.2, 0.3, 0.05);
+        level.playSound(null, player.blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.75F, 1.45F);
     }
 
     // --- E SKILL: CRESCENT STEP (CD 10s) ---
@@ -310,6 +357,10 @@ public class RemielleAbilities {
         CompoundTag data = player.getPersistentData();
         long cdUntil = data.getLong(TAG_STEP_CD);
         if (cdUntil > now) {
+            if (!player.onGround() && data.getBoolean(TAG_AIR_DASH_READY) && now <= data.getLong(TAG_AIR_DASH_UNTIL)) {
+                performLunarAirDash(player);
+                return;
+            }
             int rem = (int) Math.ceil((cdUntil - now) / 20.0D);
             player.displayClientMessage(Component.literal("§dТанец Полумесяца: §7КД " + rem + "с"), true);
             return;
@@ -317,6 +368,7 @@ public class RemielleAbilities {
 
         data.putLong(TAG_STEP_CD, now + STEP_CD_TICKS);
         data.putLong(TAG_NOFALL_UNTIL, now + 35L);
+        com.remielle.mod.epicfight.RemielleEpicFightBridge.playSkill(player, com.remielle.mod.epicfight.RemielleEpicFightBridge.SkillAnim.CRESCENT_STEP);
 
         Vec3 look = player.getLookAngle();
         Vec3 horiz = new Vec3(look.x, 0, look.z);
@@ -349,6 +401,7 @@ public class RemielleAbilities {
         for (LivingEntity target : targets) {
             target.invulnerableTime = 0;
             target.hurt(player.damageSources().playerAttack(player), 7.5F);
+            target.invulnerableTime = 0;
             target.hurt(player.damageSources().indirectMagic(player, player), 3.0F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
             CompoundTag td = target.getPersistentData();
@@ -383,6 +436,10 @@ public class RemielleAbilities {
         data.putInt(TAG_RADIANCE, 0);
         data.putLong(TAG_BURST_CD, now + BURST_CD_TICKS);
         data.putLong(TAG_WING_UNTIL, now + WING_DURATION);
+        com.remielle.mod.epicfight.RemielleEpicFightBridge.playSkill(player, com.remielle.mod.epicfight.RemielleEpicFightBridge.SkillAnim.LUMINIZE_BURST);
+
+        // Usable while stunned: cleanses all stuns and negative effects!
+        clearNegativeEffectsAndStuns(player);
 
         float damage = 8.5F + 2.0F * stacks; // 8.5 .. 14.5 magic (aligned with Arlecchino/Raiden)
         player.heal(3.0F); // +1.5 hearts
@@ -436,6 +493,7 @@ public class RemielleAbilities {
         data.putLong(TAG_FLIGHT_UNTIL, now + FLIGHT_DURATION);
         data.putLong(TAG_NOFALL_UNTIL, now + FLIGHT_DURATION + 80L);
         data.putBoolean(TAG_FLIGHT_DIVE, false);
+        com.remielle.mod.epicfight.RemielleEpicFightBridge.playSkill(player, com.remielle.mod.epicfight.RemielleEpicFightBridge.SkillAnim.WING_SOAR);
 
         player.setDeltaMovement(player.getDeltaMovement().x * 0.4, 0.92D, player.getDeltaMovement().z * 0.4);
         player.hurtMarked = true;
@@ -457,6 +515,7 @@ public class RemielleAbilities {
         data.remove(TAG_FLIGHT_UNTIL);
         data.putBoolean(TAG_FLIGHT_DIVE, true);
         data.putLong(TAG_NOFALL_UNTIL, level.getGameTime() + 80L);
+        com.remielle.mod.epicfight.RemielleEpicFightBridge.playSkill(player, com.remielle.mod.epicfight.RemielleEpicFightBridge.SkillAnim.WING_DIVE);
         player.removeEffect(MobEffects.SLOW_FALLING);
 
         Vec3 eye = player.getEyePosition();
@@ -482,34 +541,48 @@ public class RemielleAbilities {
         data.putLong(TAG_NOFALL_UNTIL, level.getGameTime() + 30L);
 
         Vec3 c = player.position();
-        spawnRing(level, c.add(0, 0.3, 0), 5.8, 48, LUMEN_PINK);
-        spawnRing(level, c.add(0, 0.6, 0), 3.6, 30, LUMEN_ICE);
+        spawnRing(level, c.add(0, 0.3, 0), 4.0, 36, LUMEN_PINK);
+        spawnRing(level, c.add(0, 0.6, 0), 2.5, 24, LUMEN_ICE);
         spawnLuminizePillar(level, c, 3.0);
         for (int i = 0; i < 4; i++) {
             double ang = (Math.PI * 0.5) * i + 0.4;
-            spawnLuminizePillar(level, c.add(Math.cos(ang) * 3.0, 0, Math.sin(ang) * 3.0), 2.2);
+            spawnLuminizePillar(level, c.add(Math.cos(ang) * 2.5, 0, Math.sin(ang) * 2.5), 2.2);
         }
         level.sendParticles(ParticleTypes.FLASH, c.x, c.y + 1.0, c.z, 3, 0.3, 0.3, 0.3, 0);
         level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.2F, 1.05F);
         level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.3F, 0.8F);
 
+        long now = level.getGameTime();
+        boolean resetStep = false;
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(6.0, 3.5, 6.0),
+                player.getBoundingBox().inflate(4.0, 3.0, 4.0),
                 e -> e != player && e.isAlive() && !e.isAlliedTo(player));
 
         for (LivingEntity target : targets) {
+            if (target.distanceTo(player) > 4.1F) continue;
             if (target instanceof Player tp && tp.isBlocking()) {
                 tp.disableShield(true);
             }
             target.invulnerableTime = 0;
-            target.hurt(player.damageSources().playerAttack(player), 18.0F);
+            target.hurt(player.damageSources().playerAttack(player), 12.0F);
             target.invulnerableTime = 0;
             target.hurt(player.damageSources().indirectMagic(player, player), 6.0F);
-            applyStun(target, 40); // 2.0s stun (1.0s on Doom armor)
+            applyStun(target, 25); // 1.25s stun
+
+            CompoundTag td = target.getPersistentData();
+            if (td.getLong(TAG_LUMEN_EXP) > now && td.getInt(TAG_LUMEN_MARKS) > 0) {
+                td.putInt(TAG_LUMEN_MARKS, 0);
+                triggerLumenRefraction(player, level, target);
+                resetStep = true;
+            }
+        }
+
+        if (resetStep) {
+            data.remove(TAG_STEP_CD);
         }
     }
 
-    // --- ARMOR PASSIVE TICK & TRIGGER (< 50% HP, 45s CD) ---
+    // --- ARMOR PASSIVE TICK & LUNAR GLIDE ---
     public static void tickPlayer(ServerPlayer player) {
         if (!(player.level() instanceof ServerLevel level)) return;
 
@@ -519,6 +592,18 @@ public class RemielleAbilities {
         boolean fullSet = hasFullArmorSet(player);
         if (fullSet) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 45, 0, false, false, false));
+        }
+
+        long shieldUntil = data.getLong(TAG_LUNAR_SHIELD_UNTIL);
+        if (shieldUntil > 0L && now >= shieldUntil) {
+            data.remove(TAG_LUNAR_SHIELD_UNTIL);
+            if (!player.hasEffect(MobEffects.ABSORPTION) && player.getAbsorptionAmount() > 0.0F) {
+                player.setAbsorptionAmount(Math.max(0.0F, player.getAbsorptionAmount() - 2.0F));
+            }
+        }
+
+        if (data.getBoolean(TAG_AIR_DASH_READY) && now > data.getLong(TAG_AIR_DASH_UNTIL)) {
+            data.putBoolean(TAG_AIR_DASH_READY, false);
         }
 
         long offhandAt = data.getLong(TAG_OFFHAND_AT);
@@ -545,7 +630,9 @@ public class RemielleAbilities {
         }
 
         if (now % 2 == 0) {
-            int passiveCd = (int) Math.max(0L, (data.getLong(TAG_PASSIVE_CD) - now + 19L) / 20L);
+            float airDashSec = (fullSet && data.getBoolean(TAG_AIR_DASH_READY))
+                    ? Math.max(0.0F, (data.getLong(TAG_AIR_DASH_UNTIL) - now) / 20.0F)
+                    : 0.0F;
             float wingSec = Math.max(0.0F, (data.getLong(TAG_WING_UNTIL) - now) / 20.0F);
             int stepCd = (int) Math.max(0L, (data.getLong(TAG_STEP_CD) - now + 19L) / 20L);
             int burstCd = (int) Math.max(0L, (data.getLong(TAG_BURST_CD) - now + 19L) / 20L);
@@ -557,48 +644,9 @@ public class RemielleAbilities {
             float ownStunSec = getOwnStunSec(player);
 
             ModMessages.sendToPlayer(new HudSyncPacket(
-                    fullSet, passiveCd, wingSec, stepCd, burstCd,
+                    fullSet, airDashSec, wingSec, stepCd, burstCd,
                     radiance, soaring, dual, holding, stunSec, ownStunSec
             ), player);
-        }
-    }
-
-    public static void tryTriggerArmorPassive(ServerPlayer player) {
-        if (!hasFullArmorSet(player) || !(player.level() instanceof ServerLevel level)) {
-            return;
-        }
-        if (player.getHealth() > player.getMaxHealth() * 0.5F) {
-            return;
-        }
-        long now = level.getGameTime();
-        CompoundTag data = player.getPersistentData();
-        if (data.getLong(TAG_PASSIVE_CD) > now) {
-            return;
-        }
-
-        data.putLong(TAG_PASSIVE_CD, now + PASSIVE_CD_TICKS);
-        clearNegativeEffectsAndStuns(player);
-        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0, false, false, true)); // +4 HP shield
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1, false, false, true));
-        addRadianceStacks(player, 1);
-
-        Vec3 c = player.position();
-        spawnRing(level, c.add(0, 0.4, 0), 4.2, 32, LUMEN_ICE);
-        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 0.85F);
-
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(4.2, 2.5, 4.2),
-                e -> e != player && e.isAlive() && !e.isAlliedTo(player));
-
-        int pillars = 0;
-        for (LivingEntity target : targets) {
-            applyStun(target, 20); // 1.0s defensive wave stun
-            if (pillars < 3) {
-                pillars++;
-                target.invulnerableTime = 0;
-                target.hurt(player.damageSources().indirectMagic(player, player), 4.5F);
-                spawnLuminizePillar(level, target.position(), 1.8);
-            }
         }
     }
 

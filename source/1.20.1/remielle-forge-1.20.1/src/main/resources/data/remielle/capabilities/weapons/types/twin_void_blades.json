@@ -51,7 +51,13 @@
     },
     "two_hand": {
       "idle": "epicfight:biped/living/hold_dual",
-      "walk": "epicfight:biped/living/walk_twohand",
+      "walk": "epicfight:biped/living/hold_dual",
+      "kneel": "epicfight:biped/living/hold_dual",
+      "sneak": "epicfight:biped/living/hold_dual",
+      "jump": "epicfight:biped/living/hold_dual",
+      "fall": "epicfight:biped/living/hold_dual",
+      "swim": "epicfight:biped/living/hold_dual",
+      "float": "epicfight:biped/living/hold_dual",
       "run": "epicfight:biped/living/run_dual",
       "chase": "epicfight:biped/living/run_dual",
       "block": "epicfight:biped/skill/guard_dualsword"

@@ -61,7 +61,7 @@ public class JuggernautAbilities {
     private static final int FURY_DUR_TICKS = 4 * 20;     // 4s
     private static final int WARD_CD_TICKS = 22 * 20;     // 22s
     private static final int WARD_DUR_TICKS = 6 * 20;     // 6s
-    private static final int OMNI_CD_TICKS = 24 * 20;     // 24s
+    private static final int OMNI_CD_TICKS = 26 * 20;     // 26s
     private static final int PASSIVE_CD_TICKS = 45 * 20;  // 45s
 
     public static final DustParticleOptions BLADE_GOLD =
@@ -222,7 +222,7 @@ public class JuggernautAbilities {
         if (count >= 3) {
             pdata.putInt(TAG_CRIT_COUNT, 0);
             target.invulnerableTime = 0;
-            target.hurt(player.damageSources().playerAttack(player), 4.5F);
+            target.hurt(player.damageSources().playerAttack(player), 5.0F);
             if (now - pdata.getLong(TAG_LAST_LIFESTEAL) >= 16L) {
                 pdata.putLong(TAG_LAST_LIFESTEAL, now);
                 player.heal(1.5F);
@@ -250,6 +250,7 @@ public class JuggernautAbilities {
 
         data.putLong(TAG_FURY_CD, now + FURY_CD_TICKS);
         data.putLong(TAG_FURY_UNTIL, now + FURY_DUR_TICKS);
+        com.juggernaut.mod.epicfight.JuggernautEpicFightBridge.playSkill(player, com.juggernaut.mod.epicfight.JuggernautEpicFightBridge.SkillAnim.BLADE_FURY);
         clearNegativeEffectsAndStuns(player);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, FURY_DUR_TICKS, 0, false, false, true));
 
@@ -273,6 +274,7 @@ public class JuggernautAbilities {
 
         data.putLong(TAG_WARD_CD, now + WARD_CD_TICKS);
         data.putLong(TAG_WARD_UNTIL, now + WARD_DUR_TICKS);
+        com.juggernaut.mod.epicfight.JuggernautEpicFightBridge.playSkill(player, com.juggernaut.mod.epicfight.JuggernautEpicFightBridge.SkillAnim.HEALING_WARD);
 
         Vec3 look = player.getLookAngle();
         Vec3 horiz = new Vec3(look.x, 0, look.z);
@@ -311,6 +313,7 @@ public class JuggernautAbilities {
 
         data.putLong(TAG_OMNI_CD, now + OMNI_CD_TICKS);
         data.putInt(TAG_OMNI_SLASHES, 5);
+        com.juggernaut.mod.epicfight.JuggernautEpicFightBridge.playSkill(player, com.juggernaut.mod.epicfight.JuggernautEpicFightBridge.SkillAnim.OMNISLASH);
         data.putLong(TAG_OMNI_NEXT, now); // First slash immediately
         data.putUUID(TAG_OMNI_TARGET, initial.getUUID());
         data.putLong(TAG_OMNI_INVULN, now + 22L);
@@ -404,8 +407,11 @@ public class JuggernautAbilities {
             tp.disableShield(true);
         }
 
+        // Split 4.8F per slash into 60% physical (2.88F) + 40% magic (1.92F) = 24.0 total over 5 slashes
         target.invulnerableTime = 0;
-        target.hurt(player.damageSources().playerAttack(player), 3.2F); // 5 * 3.2 = 16.0 total over 1.0s
+        target.hurt(player.damageSources().playerAttack(player), 2.88F);
+        target.invulnerableTime = 0;
+        target.hurt(player.damageSources().indirectMagic(player, player), 1.92F);
 
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.55, 0);
         spawnCritArc(level, hitPos, player.getLookAngle());

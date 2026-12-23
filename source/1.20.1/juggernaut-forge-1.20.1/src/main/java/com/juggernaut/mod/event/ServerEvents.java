@@ -79,10 +79,10 @@ public class ServerEvents {
             event.setAmount(event.getAmount() * 0.15F);
         }
 
-        // Armor set reduction: 10% per piece (40% full set)
+        // Armor set reduction: -6.25% per piece (-25% full set, Duelist class)
         int pieces = JuggernautAbilities.getArmorPieceCount(target);
         if (pieces > 0) {
-            event.setAmount(event.getAmount() * (1.0F - 0.10F * pieces));
+            event.setAmount(event.getAmount() * (1.0F - 0.0625F * pieces));
         }
 
         if (target instanceof ServerPlayer serverPlayer) {

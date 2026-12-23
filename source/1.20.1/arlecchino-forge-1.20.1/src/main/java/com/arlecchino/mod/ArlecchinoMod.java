@@ -5,6 +5,7 @@ import com.arlecchino.mod.block.ModBlocks;
 import com.arlecchino.mod.entity.ArlecchinoBossEntity;
 import com.arlecchino.mod.entity.ModEntities;
 import com.arlecchino.mod.entity.TrainingDummyEntity;
+import com.arlecchino.mod.epicfight.ArlecchinoEpicFightBridge;
 import com.arlecchino.mod.item.ModItems;
 import com.arlecchino.mod.network.ModMessages;
 import com.arlecchino.mod.worldgen.ModStructures;
@@ -31,6 +32,7 @@ public class ArlecchinoMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerAttributes);
+        ArlecchinoEpicFightBridge.register(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

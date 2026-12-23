@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 
 public class HudSyncPacket {
     private final boolean hasFullSet;
-    private final int passiveCdSec;
+    private final float airDashSec;
     private final float wingSec;
     private final int stepCdSec;
     private final int burstCdSec;
@@ -19,11 +19,11 @@ public class HudSyncPacket {
     private final float stunSec;
     private final float ownStunSec;
 
-    public HudSyncPacket(boolean hasFullSet, int passiveCdSec, float wingSec, int stepCdSec, int burstCdSec,
+    public HudSyncPacket(boolean hasFullSet, float airDashSec, float wingSec, int stepCdSec, int burstCdSec,
                          int radianceStacks, boolean flightActive, boolean dualWielding,
                          boolean holdingBlade, float stunSec, float ownStunSec) {
         this.hasFullSet = hasFullSet;
-        this.passiveCdSec = passiveCdSec;
+        this.airDashSec = airDashSec;
         this.wingSec = wingSec;
         this.stepCdSec = stepCdSec;
         this.burstCdSec = burstCdSec;
@@ -37,7 +37,7 @@ public class HudSyncPacket {
 
     public HudSyncPacket(FriendlyByteBuf buf) {
         this.hasFullSet = buf.readBoolean();
-        this.passiveCdSec = buf.readInt();
+        this.airDashSec = buf.readFloat();
         this.wingSec = buf.readFloat();
         this.stepCdSec = buf.readInt();
         this.burstCdSec = buf.readInt();
@@ -51,7 +51,7 @@ public class HudSyncPacket {
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeBoolean(this.hasFullSet);
-        buf.writeInt(this.passiveCdSec);
+        buf.writeFloat(this.airDashSec);
         buf.writeFloat(this.wingSec);
         buf.writeInt(this.stepCdSec);
         buf.writeInt(this.burstCdSec);
@@ -65,7 +65,7 @@ public class HudSyncPacket {
 
     public static void handle(HudSyncPacket msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> ClientHudState.update(
-                msg.hasFullSet, msg.passiveCdSec, msg.wingSec, msg.stepCdSec, msg.burstCdSec,
+                msg.hasFullSet, msg.airDashSec, msg.wingSec, msg.stepCdSec, msg.burstCdSec,
                 msg.radianceStacks, msg.flightActive, msg.dualWielding, msg.holdingBlade, msg.stunSec, msg.ownStunSec
         ));
         ctx.get().setPacketHandled(true);

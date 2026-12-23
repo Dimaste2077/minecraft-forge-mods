@@ -3,10 +3,10 @@ package com.doomslayer.mod.client;
 import com.doomslayer.mod.entity.CrucibleChainEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -15,19 +15,32 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class CrucibleChainRenderer extends EntityRenderer<CrucibleChainEntity> {
+public class CrucibleChainRenderer extends GeoEntityRenderer<CrucibleChainEntity> {
     private static final ResourceLocation CHAIN_TEXTURE =
             new ResourceLocation("minecraft", "textures/block/iron_block.png");
 
     public CrucibleChainRenderer(EntityRendererProvider.Context ctx) {
-        super(ctx);
+        super(ctx, new CrucibleChainModel());
+    }
+
+    @Override
+    public void preRender(PoseStack poseStack, CrucibleChainEntity entity, BakedGeoModel model,
+                          MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender,
+                          float partialTick, int packedLight, int packedOverlay,
+                          float red, float green, float blue, float alpha) {
+        super.preRender(poseStack, entity, model, bufferSource, buffer, isReRender,
+                partialTick, LightTexture.FULL_BRIGHT, packedOverlay, red, green, blue, alpha);
+        poseStack.mulPose(Axis.YP.rotationDegrees(entity.getYRot()));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-entity.getXRot()));
     }
 
     @Override
     public void render(CrucibleChainEntity entity, float entityYaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+        super.render(entity, entityYaw, partialTicks, poseStack, buffer, LightTexture.FULL_BRIGHT);
 
         Entity owner = entity.level().getEntity(entity.getOwnerEntityId());
         if (owner == null) return;
@@ -49,7 +62,6 @@ public class CrucibleChainRenderer extends EntityRenderer<CrucibleChainEntity> {
         Matrix4f mat = poseStack.last().pose();
         Matrix3f norm = poseStack.last().normal();
 
-        // Two crossed glowing crimson-steel ribbons forming a visible chain line
         Vec3 dir = relStart.normalize();
         Vec3 up = Math.abs(dir.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
         Vec3 side1 = dir.cross(up).normalize().scale(0.06);
@@ -79,10 +91,5 @@ public class CrucibleChainRenderer extends EntityRenderer<CrucibleChainEntity> {
                 .uv2(light)
                 .normal(norm, 0, 1, 0)
                 .endVertex();
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(CrucibleChainEntity entity) {
-        return CHAIN_TEXTURE;
     }
 }

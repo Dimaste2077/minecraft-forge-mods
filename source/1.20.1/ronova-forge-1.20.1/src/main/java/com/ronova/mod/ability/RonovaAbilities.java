@@ -73,7 +73,8 @@ public class RonovaAbilities {
     private static final int SKILL_CD_TICKS = 8 * 20;    // 8s
     private static final int BURST_CD_TICKS = 20 * 20;   // 20s
     private static final int RIFT_CD_TICKS = 7 * 20;     // 7s
-    private static final int DENIAL_CD_TICKS = 30 * 20;  // 30s
+    private static final int BLINK_CD_TICKS = 12 * 20;   // 12s (Shift+P blink)
+    private static final int DENIAL_CD_TICKS = 50 * 20;  // 50s
 
     private static final DustParticleOptions CRIMSON_DUST =
             new DustParticleOptions(new Vector3f(0.90F, 0.08F, 0.18F), 1.40F);
@@ -108,11 +109,13 @@ public class RonovaAbilities {
 
     /**
      * Pure Mage Passive ("Eye of the Horizon"):
-     * Rewards kiting and long-range skillshots (+20% damage >= 8 blocks, +30% >= 14 blocks).
+     * -30% damage penalty below 6 blocks; rewards kiting (+20% >= 8 blocks, +30% >= 14 blocks).
      */
     public static float applyDistanceSpellBonus(ServerPlayer caster, LivingEntity target, float baseDmg) {
         double dist = caster.distanceTo(target);
-        if (dist >= 14.0D) {
+        if (dist < 6.0D) {
+            return baseDmg * 0.70F;
+        } else if (dist >= 14.0D) {
             return baseDmg * 1.30F;
         } else if (dist >= 8.0D) {
             return baseDmg * 1.20F;
@@ -145,10 +148,11 @@ public class RonovaAbilities {
         }
 
         boolean ultActive = now < data.getLong(TAG_POWER_UNTIL);
-        data.putLong(TAG_BOLT_CD_UNTIL, now + (ultActive ? 9L : 14L)); // 0.45s or 0.70s
+        data.putLong(TAG_BOLT_CD_UNTIL, now + (ultActive ? 11L : 17L)); // 0.55s or 0.85s
+        com.ronova.mod.epicfight.RonovaEpicFightBridge.playSkill(player, com.ronova.mod.epicfight.RonovaEpicFightBridge.SkillAnim.CAST_SPARK);
 
         Vec3 look = player.getLookAngle().normalize();
-        CrimsonEyeProjectileEntity bolt = new CrimsonEyeProjectileEntity(level, player, 4.5F, false, false);
+        CrimsonEyeProjectileEntity bolt = new CrimsonEyeProjectileEntity(level, player, 3.0F, false, false);
         bolt.setPos(player.getX() + look.x * 0.65, player.getEyeY() - 0.12, player.getZ() + look.z * 0.65);
         bolt.shoot(look.x, look.y, look.z, 2.25F, 0.08F); // High speed, pin-point aim
         level.addFreshEntity(bolt);
@@ -177,6 +181,7 @@ public class RonovaAbilities {
 
         data.putLong(TAG_SKILL_CD_UNTIL, now + SKILL_CD_TICKS);
         data.putLong(TAG_STANCE_UNTIL, now + 140L); // 7s Sky Eye Stance
+        com.ronova.mod.epicfight.RonovaEpicFightBridge.playSkill(player, com.ronova.mod.epicfight.RonovaEpicFightBridge.SkillAnim.CAST_GAZE);
 
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle().normalize();
@@ -202,7 +207,7 @@ public class RonovaAbilities {
                 level.sendParticles(PALE_ROSE_DUST, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0.0);
             }
             // Narrow 0.75-block beam hitbox -> requires true aim!
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(0.75))) {
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(0.60))) {
                 if (e != player && e.isAlive() && hitIds.add(e.getUUID())) {
                     victims.add(e);
                 }
@@ -211,7 +216,7 @@ public class RonovaAbilities {
 
         spawnCrimsonRing(level, end, 1.4, 16);
         for (LivingEntity target : victims) {
-            float dmg = applyDistanceSpellBonus(player, target, 8.5F);
+            float dmg = applyDistanceSpellBonus(player, target, 7.0F);
             target.invulnerableTime = 0;
             target.hurt(player.damageSources().indirectMagic(player, player), dmg);
             target.getPersistentData().putLong(TAG_EROSION_UNTIL, now + 100L); // 5s -45% healing
@@ -244,9 +249,9 @@ public class RonovaAbilities {
             return;
         }
 
-        data.putLong(TAG_RIFT_CD_UNTIL, now + RIFT_CD_TICKS);
-
         if (player.isShiftKeyDown()) {
+            data.putLong(TAG_RIFT_CD_UNTIL, now + BLINK_CD_TICKS);
+            com.ronova.mod.epicfight.RonovaEpicFightBridge.playSkill(player, com.ronova.mod.epicfight.RonovaEpicFightBridge.SkillAnim.CAST_BLINK);
             Vec3 look = player.getLookAngle();
             Vec3 horiz = new Vec3(look.x, 0.0, look.z);
             horiz = horiz.lengthSqr() < 0.001 ? new Vec3(0, 0, 1) : horiz.normalize();
@@ -268,8 +273,9 @@ public class RonovaAbilities {
             player.fallDistance = 0.0F;
             data.putLong(TAG_RIFT_EVADE_UNTIL, now + 7L); // 0.35s phase evasion
 
-            // Leave visible Crimson Eye Trap at blink origin for 3s (60 ticks)
-            data.putLong(TAG_TRAP_EXP, now + 60L);
+            // Leave visible Crimson Eye Trap at blink origin (activates after 0.5s / 10 ticks, lasts 3s after activation)
+            data.putLong(TAG_TRAP_EXP, now + 70L);
+            data.putLong("ronova_trap_ready_at", now + 10L);
             data.putDouble(TAG_TRAP_X, start.x);
             data.putDouble(TAG_TRAP_Y, start.y);
             data.putDouble(TAG_TRAP_Z, start.z);
@@ -281,17 +287,22 @@ public class RonovaAbilities {
             level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
                     SoundSource.PLAYERS, 0.9F, 1.15F);
         } else {
+            data.putLong(TAG_RIFT_CD_UNTIL, now + RIFT_CD_TICKS);
+            com.ronova.mod.epicfight.RonovaEpicFightBridge.playSkill(player, com.ronova.mod.epicfight.RonovaEpicFightBridge.SkillAnim.CAST_CROSSFIRE);
             Vec3 look = player.getLookAngle().normalize();
             Vec3 right = look.cross(new Vec3(0, 1, 0));
             right = right.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : right.normalize();
             Vec3 eyeOrigin = new Vec3(player.getX(), player.getEyeY() - 0.12, player.getZ());
             Vec3 focalPoint = eyeOrigin.add(look.scale(12.0));
+            long castId = data.getLong("ronova_next_cast_id") + 1L;
+            data.putLong("ronova_next_cast_id", castId);
 
-            // 2 flanking Eyes converging in an X at 12 blocks -> 9.0 dmg sweetspot!
+            // 2 flanking Eyes converging in an X at 12 blocks -> 3.0 + 3.0 + 3.0 = 9.0 sweetspot!
             for (int side : new int[]{-1, 1}) {
                 Vec3 spawnPos = eyeOrigin.add(look.scale(0.5)).add(right.scale(side * 1.45));
                 Vec3 dir = focalPoint.subtract(spawnPos).normalize();
-                CrimsonEyeProjectileEntity eye = new CrimsonEyeProjectileEntity(level, player, 4.5F, false, true);
+                CrimsonEyeProjectileEntity eye = new CrimsonEyeProjectileEntity(level, player, 3.0F, false, true);
+                eye.setCastId(castId);
                 eye.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
                 eye.shoot(dir.x, dir.y, dir.z, 1.85F, 0.05F);
                 level.addFreshEntity(eye);
@@ -323,6 +334,7 @@ public class RonovaAbilities {
 
         data.putLong(TAG_BURST_CD_UNTIL, now + BURST_CD_TICKS);
         data.putLong(TAG_POWER_UNTIL, now + 120L); // 6s rapid-cast & kiting aura
+        com.ronova.mod.epicfight.RonovaEpicFightBridge.playSkill(player, com.ronova.mod.epicfight.RonovaEpicFightBridge.SkillAnim.CAST_EDICT);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120, 0, false, false));
 
         Vec3 eye = player.getEyePosition();
@@ -335,7 +347,7 @@ public class RonovaAbilities {
                 7.8F, true, player.getYRot(), 54);
         level.addFreshEntity(skyRift);
 
-        data.putLong(TAG_EDICT_AT, now + 11L); // 0.55s skill-dependent telegraph
+        data.putLong(TAG_EDICT_AT, now + 19L); // 0.95s skill-dependent telegraph
         data.putDouble(TAG_EDICT_X, center.x);
         data.putDouble(TAG_EDICT_Y, center.y);
         data.putDouble(TAG_EDICT_Z, center.z);
@@ -379,7 +391,7 @@ public class RonovaAbilities {
             int marks = td.getLong(TAG_SENTENCE_EXPIRY) > now ? Math.min(3, td.getInt(TAG_SENTENCE_MARKS)) : 0;
             boolean epicenter = distSq <= 6.76; // 2.6 blocks inner sweetspot!
 
-            float dmg = epicenter ? (14.0F + marks * 2.5F) : 8.0F;
+            float dmg = epicenter ? (7.0F + marks * 3.0F) : 5.5F;
             if (epicenter) {
                 td.putInt(TAG_SENTENCE_MARKS, 0);
                 applyStun(target, 32L); // 1.6s stun in epicenter
@@ -413,8 +425,8 @@ public class RonovaAbilities {
         player.removeEffect(MobEffects.WITHER);
         player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         player.removeEffect(MobEffects.WEAKNESS);
-        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 8.0F));
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 70, 1, false, false));
+        player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), 4.0F));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 50, 1, false, false));
 
         Vec3 pos = player.position();
         level.addFreshEntity(new CrimsonRiftEntity(level, pos.x, pos.y + 3.4, pos.z,
@@ -422,16 +434,6 @@ public class RonovaAbilities {
         spawnCrimsonRing(level, pos.add(0, 0.6, 0), 4.8, 32);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
                 SoundSource.PLAYERS, 0.9F, 0.72F);
-
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(5.2))) {
-            if (target == player || !target.isAlive()) continue;
-            Vec3 push = target.position().subtract(pos);
-            Vec3 horiz = new Vec3(push.x, 0.0, push.z);
-            horiz = horiz.lengthSqr() < 0.001 ? new Vec3(1.0, 0.0, 0.0) : horiz.normalize();
-            target.setDeltaMovement(horiz.scale(1.55).add(0.0, 0.42, 0.0));
-            target.hurtMarked = true;
-            target.getPersistentData().putLong(TAG_EROSION_UNTIL, now + 80L);
-        }
 
         player.displayClientMessage(Component.translatable("message.ronova.eye_denial"), true);
         syncHud(player);
@@ -459,7 +461,7 @@ public class RonovaAbilities {
                 SoundSource.PLAYERS, 0.85F, 0.72F);
 
         target.invulnerableTime = 0;
-        target.hurt(player.damageSources().indirectMagic(player, player), 4.5F);
+        target.hurt(player.damageSources().indirectMagic(player, player), 3.5F);
     }
 
     public static void onKillWithFullSet(ServerPlayer player, LivingEntity victim) {
@@ -515,8 +517,8 @@ public class RonovaAbilities {
                 SoundSource.PLAYERS, 0.9F, 0.68F);
 
         target.invulnerableTime = 0;
-        target.hurt(player.damageSources().indirectMagic(player, player), 6.5F);
-        applyStun(target, 18L); // 0.9s stun
+        target.hurt(player.damageSources().indirectMagic(player, player), 5.5F);
+        applyStun(target, 11L); // 0.55s stun
 
         // Skillful mark detonation refunds 2s (40 ticks) on active cooldowns!
         long now = level.getGameTime();
@@ -538,18 +540,20 @@ public class RonovaAbilities {
             executeDeathEdict(player, level, center);
         }
 
-        // Tick Eye Trap placed by Shift + P
+        // Tick Eye Trap placed by Shift + P (0.5s activation delay)
         long trapExp = data.getLong(TAG_TRAP_EXP);
         if (trapExp > 0) {
             if (now >= trapExp) {
                 data.remove(TAG_TRAP_EXP);
-            } else if (now % 2 == 0) {
+                data.remove("ronova_trap_ready_at");
+            } else if (now >= data.getLong("ronova_trap_ready_at") && now % 2 == 0) {
                 Vec3 tp = new Vec3(data.getDouble(TAG_TRAP_X), data.getDouble(TAG_TRAP_Y), data.getDouble(TAG_TRAP_Z));
                 List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class,
                         new AABB(tp, tp).inflate(2.6, 2.0, 2.6),
                         e -> e != player && e.isAlive());
                 if (!victims.isEmpty()) {
                     data.remove(TAG_TRAP_EXP);
+                    data.remove("ronova_trap_ready_at");
                     spawnCrimsonRing(level, tp.add(0, 0.4, 0), 3.0, 26);
                     level.playSound(null, tp.x, tp.y, tp.z, SoundEvents.GENERIC_EXPLODE,
                             SoundSource.PLAYERS, 0.8F, 0.85F);

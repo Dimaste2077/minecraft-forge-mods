@@ -44,14 +44,33 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 
-public class JuggernautBossEntity extends Monster {
+public class JuggernautBossEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
             SynchedEntityData.defineId(JuggernautBossEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_SPINNING =
             SynchedEntityData.defineId(JuggernautBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_STATE =
+            SynchedEntityData.defineId(JuggernautBossEntity.class, EntityDataSerializers.INT);
+
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_PHASE = RawAnimation.begin().thenPlay("phase_transition");
+    private static final RawAnimation ANIM_BLADE_FURY = RawAnimation.begin().thenLoop("blade_fury");
+    private static final RawAnimation ANIM_SWIFT_SLASH = RawAnimation.begin().thenPlay("swift_slash");
+    private static final RawAnimation ANIM_BLADE_WAVE = RawAnimation.begin().thenPlay("blade_wave");
+    private static final RawAnimation ANIM_OMNISLASH = RawAnimation.begin().thenPlay("omnislash");
+    private static final RawAnimation ANIM_SUMMON_WARD = RawAnimation.begin().thenPlay("summon_ward");
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private static final DustParticleOptions BLADE_GOLD =
             new DustParticleOptions(new Vector3f(1.0F, 0.72F, 0.16F), 1.6F);
@@ -114,6 +133,32 @@ public class JuggernautBossEntity extends Monster {
         super.defineSynchedData();
         this.entityData.define(DATA_PHASE, 1);
         this.entityData.define(DATA_SPINNING, false);
+        this.entityData.define(DATA_ATTACK_STATE, 0);
+    }
+
+    public int getSyncedAttackState() {
+        return this.entityData.get(DATA_ATTACK_STATE);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+            int atk = this.getSyncedAttackState();
+            if (atk == AttackState.PHASE_TRANSITION.ordinal()) return state.setAndContinue(ANIM_PHASE);
+            if (atk == AttackState.P1_BLADE_FURY.ordinal() || atk == AttackState.P2_TEMPEST_FURY.ordinal()) {
+                return state.setAndContinue(ANIM_BLADE_FURY);
+            }
+            if (atk == AttackState.P1_SWIFT_SLASH.ordinal()) return state.setAndContinue(ANIM_SWIFT_SLASH);
+            if (atk == AttackState.P1_BLADE_WAVE.ordinal()) return state.setAndContinue(ANIM_BLADE_WAVE);
+            if (atk == AttackState.P2_OMNISLASH.ordinal()) return state.setAndContinue(ANIM_OMNISLASH);
+            if (atk == AttackState.P2_SUMMON_WARD.ordinal()) return state.setAndContinue(ANIM_SUMMON_WARD);
+            return state.isMoving() ? state.setAndContinue(ANIM_WALK) : state.setAndContinue(ANIM_IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     public int getPhase() {
@@ -224,6 +269,7 @@ public class JuggernautBossEntity extends Monster {
         if (this.getPhase() == 1 && this.getHealth() <= this.getMaxHealth() * 0.5F && this.attackState != AttackState.PHASE_TRANSITION) {
             this.entityData.set(DATA_PHASE, 2);
             this.attackState = AttackState.PHASE_TRANSITION;
+            this.entityData.set(DATA_ATTACK_STATE, AttackState.PHASE_TRANSITION.ordinal());
             this.attackTick = 0;
             this.entityData.set(DATA_SPINNING, true);
             this.bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
@@ -274,6 +320,7 @@ public class JuggernautBossEntity extends Monster {
             }
         }
         this.attackIndex++;
+        this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
     }
 
     private void tickSpecialAttack(ServerLevel level) {
@@ -408,6 +455,7 @@ public class JuggernautBossEntity extends Monster {
 
     private void endAttack(int nextCd) {
         this.entityData.set(DATA_SPINNING, false);
+        this.entityData.set(DATA_ATTACK_STATE, 0);
         this.attackState = AttackState.NONE;
         this.attackTick = 0;
         this.actionCooldown = nextCd;

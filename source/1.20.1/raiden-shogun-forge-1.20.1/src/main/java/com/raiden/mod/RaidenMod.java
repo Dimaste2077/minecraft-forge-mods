@@ -5,6 +5,7 @@ import com.raiden.mod.block.ModBlocks;
 import com.raiden.mod.entity.ModEntities;
 import com.raiden.mod.entity.RaidenBossEntity;
 import com.raiden.mod.entity.TrainingDummyEntity;
+import com.raiden.mod.epicfight.RaidenEpicFightBridge;
 import com.raiden.mod.item.ModItems;
 import com.raiden.mod.network.ModMessages;
 import com.raiden.mod.worldgen.ModStructures;
@@ -31,6 +32,7 @@ public class RaidenMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerAttributes);
+        RaidenEpicFightBridge.register(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

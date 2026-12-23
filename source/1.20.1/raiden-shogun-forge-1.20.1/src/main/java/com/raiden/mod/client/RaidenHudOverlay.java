@@ -62,7 +62,7 @@ public class RaidenHudOverlay implements IGuiOverlay {
         if (!hasFullSet) {
             lines.add(new HudLine("Грозовой шквал: Неактивна", 0x9A9AA6));
         } else if (ClientHudState.stormSec > 0.05F) {
-            lines.add(new HudLine(String.format(Locale.US, "Грозовой шквал: %.1fс (Уклон 22%%)", ClientHudState.stormSec), 0x80FFDB));
+            lines.add(new HudLine(String.format(Locale.US, "Грозовой шквал: %.1fс (+30%% КД)", ClientHudState.stormSec), 0x80FFDB));
         } else if (ClientHudState.passiveCdSec > 0) {
             lines.add(new HudLine("Грозовой шквал: КД " + ClientHudState.passiveCdSec + "с", 0xFFB347));
         } else {

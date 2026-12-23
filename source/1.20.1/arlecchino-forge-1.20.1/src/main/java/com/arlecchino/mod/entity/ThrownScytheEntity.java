@@ -26,8 +26,17 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class ThrownScytheEntity extends ThrowableItemProjectile {
+public class ThrownScytheEntity extends ThrowableItemProjectile implements GeoEntity {
+    private static final RawAnimation ANIM_SPIN = RawAnimation.begin().thenLoop("spin");
+    private static final RawAnimation ANIM_LANDED = RawAnimation.begin().thenLoop("landed");
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final int STATE_OUT = 0;
     private static final int STATE_LANDED = 1;
     private static final int STATE_RETURNING = 2;
@@ -74,6 +83,17 @@ public class ThrownScytheEntity extends ThrowableItemProjectile {
 
     public boolean isSpinning() {
         return this.entityData.get(DATA_SPINNING);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 4,
+                state -> state.setAndContinue(this.isSpinning() ? ANIM_SPIN : ANIM_LANDED)));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     private void setSpinning(boolean spinning) {
@@ -134,10 +154,13 @@ public class ThrownScytheEntity extends ThrowableItemProjectile {
                         1, 0.06, 0.08, 0.06, 0);
             }
 
+            float riskMult = owner instanceof LivingEntity le
+                    ? ArlecchinoAbilities.getRiskDamageMultiplier(le)
+                    : 1.0F;
             AABB blastBox = new AABB(pos, pos).inflate(4.5);
             for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, blastBox)) {
                 if (target == owner || !target.isAlive()) continue;
-                target.hurt(serverLevel.damageSources().inFire(), 10.0F);
+                target.hurt(serverLevel.damageSources().inFire(), 10.0F * riskMult);
                 target.setSecondsOnFire(5);
                 target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
             }

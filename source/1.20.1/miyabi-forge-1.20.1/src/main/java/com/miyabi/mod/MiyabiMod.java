@@ -5,6 +5,7 @@ import com.miyabi.mod.block.ModBlocks;
 import com.miyabi.mod.entity.MiyabiBossEntity;
 import com.miyabi.mod.entity.ModEntities;
 import com.miyabi.mod.entity.TrainingDummyEntity;
+import com.miyabi.mod.epicfight.MiyabiEpicFightBridge;
 import com.miyabi.mod.item.ModItems;
 import com.miyabi.mod.network.ModMessages;
 import com.miyabi.mod.worldgen.ModStructures;
@@ -31,6 +32,7 @@ public class MiyabiMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(this::registerAttributes);
+        MiyabiEpicFightBridge.register(modEventBus);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

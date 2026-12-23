@@ -7,21 +7,32 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 import java.util.UUID;
 
-public class HealingWardEntity extends Mob {
+public class HealingWardEntity extends Mob implements GeoEntity {
+    private static final RawAnimation ANIM_HOVER = RawAnimation.begin().thenLoop("hover");
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private static final DustParticleOptions JADE_GREEN =
             new DustParticleOptions(new Vector3f(0.22F, 0.92F, 0.48F), 1.35F);
 
@@ -53,6 +64,16 @@ public class HealingWardEntity extends Mob {
     }
 
     @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 6, state -> state.setAndContinue(ANIM_HOVER)));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
+
+    @Override
     public boolean isPushable() {
         return false;
     }
@@ -75,7 +96,16 @@ public class HealingWardEntity extends Mob {
                 }
             }
         }
-        // Any enemy hit destroys the Healing Ward immediately (Dota 2 rule)
+        // Immune to indirect / AoE ability damage: breaks in 1 hit ONLY from direct LMB melee or direct enemy projectile
+        boolean isDirectMelee = (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK))
+                && source.getDirectEntity() != null
+                && source.getDirectEntity() == source.getEntity();
+        boolean isDirectProjectile = source.getDirectEntity() instanceof Projectile
+                || source.is(DamageTypeTags.IS_PROJECTILE);
+        if (!isDirectMelee && !isDirectProjectile) {
+            return false;
+        }
+        // Any valid direct enemy hit destroys the Healing Ward immediately (Dota 2 rule)
         boolean res = super.hurt(source, this.getMaxHealth() + 10.0F);
         if (res && !this.level().isClientSide) {
             this.level().playSound(null, this.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 0.85F, 1.35F);

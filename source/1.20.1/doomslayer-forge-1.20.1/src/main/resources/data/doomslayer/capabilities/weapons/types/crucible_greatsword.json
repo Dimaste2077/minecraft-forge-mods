@@ -15,7 +15,7 @@
   },
   "usable_in_offhand": false,
   "hit_particle": "epicfight:hit_blade",
-  "swing_sound": "epicfight:entity.weapon.whoosh_hard",
+  "swing_sound": "epicfight:entity.weapon.whoosh_big",
   "hit_sound": "epicfight:entity.hit.blunt_hard",
   "combos": {
     "two_hand": [

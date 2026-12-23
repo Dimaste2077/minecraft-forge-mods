@@ -95,21 +95,14 @@ public class ServerEvents {
 
             int pieces = MiyabiAbilities.countMiyabiArmorPieces(player);
             if (pieces > 0) {
-                event.setAmount(event.getAmount() * (1.0F - pieces * 0.08F));
+                event.setAmount(event.getAmount() * (1.0F - pieces * 0.05F)); // -5%/piece (-20% at 4/4)
             }
 
-            // Iaido Deflect unique passive: halves next hit + counters attacker for 3.0 frost damage!
+            // Skillful Iaido Deflect: blocks 85% incoming damage & stuns, 4.5 magic AoE counter (3.5m), +3 Frost stacks!
             if (MiyabiAbilities.isDeflectActive(player)) {
                 MiyabiAbilities.consumeDeflect(player);
-                event.setAmount(event.getAmount() * 0.50F);
-                player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.SHIELD_BLOCK,
-                        SoundSource.PLAYERS, 1.0F, 1.45F);
-                if (event.getSource().getEntity() instanceof LivingEntity attacker && attacker != player && attacker.isAlive()) {
-                    attacker.invulnerableTime = 0;
-                    attacker.hurt(player.damageSources().indirectMagic(player, player), 3.0F);
-                }
-                player.displayClientMessage(Component.translatable("message.miyabi.iaido_deflect"), true);
-                MiyabiAbilities.syncHud(player);
+                event.setAmount(event.getAmount() * 0.15F);
+                MiyabiAbilities.onSuccessfulIaidoParry(player);
             }
         }
     }

@@ -32,6 +32,8 @@ public class AbilityPacket {
                 RemielleAbilities.activateLuminizeBurst(player);
             } else if (msg.abilityId == 2) {
                 RemielleAbilities.triggerWingedFlight(player);
+            } else if (msg.abilityId == 3) {
+                RemielleAbilities.performLunarAirDash(player);
             }
         });
         ctx.get().setPacketHandled(true);

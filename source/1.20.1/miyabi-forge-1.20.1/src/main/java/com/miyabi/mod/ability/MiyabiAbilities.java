@@ -1,5 +1,6 @@
 package com.miyabi.mod.ability;
 
+import com.miyabi.mod.epicfight.MiyabiEpicFightBridge;
 import com.miyabi.mod.item.ModItems;
 import com.miyabi.mod.network.HudSyncPacket;
 import com.miyabi.mod.network.ModMessages;
@@ -36,6 +37,7 @@ public class MiyabiAbilities {
     private static final String TAG_COMBO_STEP = "miyabi_combo_step";
     private static final String TAG_COMBO_EXP = "miyabi_combo_exp";
     private static final String TAG_DEFLECT_UNTIL = "miyabi_deflect_until";
+    private static final String TAG_DEFENSIVE_PARRY_CD = "miyabi_defensive_parry_cd";
     private static final String TAG_AURA_UNTIL = "miyabi_aura_until";
     private static final String TAG_SKILL_CD = "miyabi_skill_cd_until";
     private static final String TAG_SHIMOTSUKI_CD = "miyabi_shimotsuki_cd_until";
@@ -65,9 +67,10 @@ public class MiyabiAbilities {
     public static final String TAG_STUN_IMMUNE_UNTIL = "kursach_stun_immune_until";
 
     private static final int MAX_FROST = 6;
-    private static final int SKILL_CD_TICKS = 8 * 20;      // 8s
-    private static final int SHIMO_CD_TICKS = 4 * 20;      // 4s
-    private static final int BURST_CD_TICKS = 22 * 20;     // 22s
+    private static final int SKILL_CD_TICKS = 8 * 20;          // 8s
+    private static final int SHIMO_CD_TICKS = 4 * 20;          // 4s
+    private static final int DEFENSIVE_PARRY_CD_TICKS = 6 * 20;// 6s
+    private static final int BURST_CD_TICKS = 22 * 20;         // 22s
 
     public static final DustParticleOptions FROST_CYAN =
             new DustParticleOptions(new Vector3f(0.32F, 0.88F, 1.00F), 1.40F);
@@ -107,6 +110,38 @@ public class MiyabiAbilities {
 
     public static void consumeDeflect(LivingEntity entity) {
         entity.getPersistentData().remove(TAG_DEFLECT_UNTIL);
+    }
+
+    public static void onSuccessfulIaidoParry(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        CompoundTag data = player.getPersistentData();
+        // Cleanse any stun tags and grant stun immunity briefly so no mod's stun lands through the parry
+        data.remove(TAG_STUN_UNTIL);
+        data.remove("arlecchino_stun_until");
+        data.remove("raiden_stun_until");
+        data.remove("remielle_stun_until");
+        data.remove("ronova_stun_until");
+        data.remove("juggernaut_stun_until");
+        data.remove("kaneki_stun_until");
+        data.remove("doomslayer_stun_until");
+        data.putLong(TAG_STUN_IMMUNE_UNTIL, Math.max(data.getLong(TAG_STUN_IMMUNE_UNTIL), now + 20L));
+
+        addFrostStacks(player, 3);
+        Vec3 pos = player.position().add(0, 0.9, 0);
+        spawnFrostRing(level, pos, 3.5, 28);
+        level.sendParticles(SNOW_WHITE, pos.x, pos.y, pos.z, 18, 0.6, 0.4, 0.6, 0.05);
+        level.playSound(null, player.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 1.45F);
+        level.playSound(null, player.blockPosition(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.8F, 1.25F);
+
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(3.6, 2.5, 3.6))) {
+            if (target == player || !target.isAlive() || target.distanceTo(player) > 3.6D) continue;
+            target.invulnerableTime = 0;
+            target.hurt(player.damageSources().indirectMagic(player, player), 4.5F);
+        }
+
+        player.displayClientMessage(Component.translatable("message.miyabi.iaido_deflect"), true);
+        syncHud(player);
     }
 
     public static int getFrostStacks(Player player) {
@@ -154,20 +189,13 @@ public class MiyabiAbilities {
             target.hurt(player.damageSources().indirectMagic(player, player), 1.8F);
         }
 
-        // 4-hit combo -> triggers Frostburn Break (if Icefire) + Iaido Deflect (if 4/4 armor)
+        // 4-hit combo -> triggers Frostburn Break (if Icefire)
         int step = pdata.getLong(TAG_COMBO_EXP) > now ? pdata.getInt(TAG_COMBO_STEP) : 0;
         step++;
         pdata.putLong(TAG_COMBO_EXP, now + 90L);
         if (step >= 4) {
             pdata.putInt(TAG_COMBO_STEP, 0);
             applyOrTriggerFrostburn(player, level, target, true);
-            if (hasFullArmorSet(player)) {
-                pdata.putLong(TAG_DEFLECT_UNTIL, now + 14L); // 0.7s Iaido Deflect stance
-                level.sendParticles(SNOW_WHITE, player.getX(), player.getY() + 1.1, player.getZ(),
-                        10, 0.35, 0.35, 0.35, 0.03);
-                level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND,
-                        SoundSource.PLAYERS, 0.35F, 1.85F);
-            }
         } else {
             pdata.putInt(TAG_COMBO_STEP, step);
             applyOrTriggerFrostburn(player, level, target, false);
@@ -193,7 +221,7 @@ public class MiyabiAbilities {
                     SoundSource.PLAYERS, 0.9F, 1.35F);
 
             target.invulnerableTime = 0;
-            target.hurt(player.damageSources().indirectMagic(player, player), 4.0F);
+            target.hurt(player.damageSources().indirectMagic(player, player), 3.0F);
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
             addFrostStacks(player, 2);
             player.displayClientMessage(Component.translatable("message.miyabi.frostburn_break"), true);
@@ -215,6 +243,7 @@ public class MiyabiAbilities {
         if (now < data.getLong(TAG_SKILL_CD)) return;
 
         data.putLong(TAG_SKILL_CD, now + SKILL_CD_TICKS);
+        MiyabiEpicFightBridge.playSkill(player, MiyabiEpicFightBridge.SkillAnim.HISETSU);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 60, 0, false, false));
 
         Vec3 start = player.position();
@@ -264,31 +293,53 @@ public class MiyabiAbilities {
     }
 
     /**
-     * Special (Key ;, 4s CD): Shimotsuki Stance — Consumes 3 or 6 Fallen Frost stacks!
-     * Sheathes Tailless (0.35s windup + 0.3s evade), then unleashes 3 or 6 rapid AoE iaido slashes!
+     * Special (Key ;): Shimotsuki Stance & Skillful Iaido Parry!
+     * - >= 3 Fallen Frost (4s CD): activates 0.45s (9 ticks) Iaido Parry at start, then unleashes 3 or 6 AoE slashes.
+     * - < 3 Fallen Frost (6s CD, requires 4/4 armor): purely defensive Iaido Parry stance (0.45s / 9 ticks window).
      */
     public static void activateShimotsuki(ServerPlayer player) {
         if (!isHoldingKatana(player)) return;
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
         CompoundTag data = player.getPersistentData();
-        if (now < data.getLong(TAG_SHIMOTSUKI_CD)) return;
 
         int stacks = getFrostStacks(player);
         if (stacks < 3) {
-            player.displayClientMessage(Component.translatable("message.miyabi.need_frost"), true);
+            if (!hasFullArmorSet(player)) {
+                player.displayClientMessage(Component.translatable("message.miyabi.need_frost"), true);
+                return;
+            }
+            if (now < data.getLong(TAG_DEFENSIVE_PARRY_CD)) {
+                return;
+            }
+            data.putLong(TAG_DEFENSIVE_PARRY_CD, now + DEFENSIVE_PARRY_CD_TICKS); // 6s CD
+            data.putLong(TAG_DEFLECT_UNTIL, now + 9L); // 0.45s active parry window
+            data.putLong(TAG_STUN_IMMUNE_UNTIL, Math.max(data.getLong(TAG_STUN_IMMUNE_UNTIL), now + 9L));
+            MiyabiEpicFightBridge.playSkill(player, MiyabiEpicFightBridge.SkillAnim.PARRY);
+
+            Vec3 pos = player.position().add(0, 1.1, 0);
+            level.sendParticles(SNOW_WHITE, pos.x, pos.y, pos.z, 12, 0.35, 0.35, 0.35, 0.03);
+            level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND,
+                    SoundSource.PLAYERS, 0.45F, 1.85F);
+            syncHud(player);
             return;
         }
+
+        if (now < data.getLong(TAG_SHIMOTSUKI_CD)) return;
 
         int tier = stacks >= 6 ? 2 : 1;
         int cost = tier == 2 ? 6 : 3;
         data.putInt(TAG_FROST_STACKS, stacks - cost);
         data.putLong(TAG_SHIMOTSUKI_CD, now + SHIMO_CD_TICKS);
-        data.putLong(TAG_EVADE_UNTIL, now + 6L); // 0.3s iaido sheath evasion
+        if (hasFullArmorSet(player)) {
+            data.putLong(TAG_DEFLECT_UNTIL, now + 9L); // 0.45s Iaido Parry window at start of Shimotsuki
+            data.putLong(TAG_STUN_IMMUNE_UNTIL, Math.max(data.getLong(TAG_STUN_IMMUNE_UNTIL), now + 9L));
+        }
 
         data.putLong(TAG_SHIMO_AT, now + 7L); // 0.35s windup
         data.putInt(TAG_SHIMO_TICKS_LEFT, tier == 2 ? 6 : 3);
         data.putInt(TAG_SHIMO_TIER, tier);
+        MiyabiEpicFightBridge.playSkill(player, MiyabiEpicFightBridge.SkillAnim.SHIMOTSUKI);
 
         // Sheathing glint & sound
         Vec3 pos = player.position().add(0, 1.1, 0);
@@ -321,7 +372,7 @@ public class MiyabiAbilities {
         level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, 0.85F, finalSlash ? 0.72F : 1.45F);
 
-        float dmg = tier == 2 ? (finalSlash ? 5.0F : 2.5F) : 3.0F;
+        float dmg = tier == 2 ? (finalSlash ? 4.0F : 1.9F) : 3.0F;
         AABB area = new AABB(center, center).inflate(r, 2.5, r);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area)) {
             if (target == player || !target.isAlive()) continue;
@@ -357,6 +408,7 @@ public class MiyabiAbilities {
 
         data.putLong(TAG_BURST_CD, now + BURST_CD_TICKS);
         data.putLong(TAG_AURA_UNTIL, now + 120L); // 6s Section 6 Aura
+        MiyabiEpicFightBridge.playSkill(player, MiyabiEpicFightBridge.SkillAnim.LINGERING_SNOW);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120, 0, false, false));
 
         Vec3 center = player.position();
@@ -437,12 +489,14 @@ public class MiyabiAbilities {
         float auraSec = Math.max(0.0F, (data.getLong(TAG_AURA_UNTIL) - now) / 20.0F);
         int skillCd = (int) Math.max(0L, (data.getLong(TAG_SKILL_CD) - now + 19L) / 20L);
         int shimoCd = (int) Math.max(0L, (data.getLong(TAG_SHIMOTSUKI_CD) - now + 19L) / 20L);
+        int parryCd = (int) Math.max(0L, (data.getLong(TAG_DEFENSIVE_PARRY_CD) - now + 19L) / 20L);
+        int displayShimoCd = frost < 3 ? parryCd : shimoCd;
         int burstCd = (int) Math.max(0L, (data.getLong(TAG_BURST_CD) - now + 19L) / 20L);
         boolean holding = isHoldingKatana(player);
         float stunSec = getOwnStunSec(player);
 
         ModMessages.sendToPlayer(new HudSyncPacket(
-                fullSet, frost, deflect, auraSec, skillCd, shimoCd, burstCd, holding, stunSec
+                fullSet, frost, deflect, auraSec, skillCd, displayShimoCd, burstCd, holding, stunSec
         ), player);
     }
 
@@ -476,6 +530,7 @@ public class MiyabiAbilities {
 
     public static void applyStun(LivingEntity target, long durationTicks) {
         if (target == null || target.level().isClientSide || !target.isAlive() || durationTicks <= 0) return;
+        if (isDeflectActive(target)) return; // Iaido Parry blocks any stun!
         long now = target.level().getGameTime();
         CompoundTag data = target.getPersistentData();
         if (data.getBoolean("doomslayer_aiming") || data.getBoolean("doomslayer_status_immune")) return;

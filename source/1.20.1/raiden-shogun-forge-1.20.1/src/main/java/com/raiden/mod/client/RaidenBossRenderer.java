@@ -3,22 +3,19 @@ package com.raiden.mod.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.raiden.mod.RaidenMod;
 import com.raiden.mod.entity.RaidenBossEntity;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.BlockAndItemGeoLayer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
-public class RaidenBossRenderer extends HumanoidMobRenderer<RaidenBossEntity, PlayerModel<RaidenBossEntity>> {
-    private static final ResourceLocation BOSS_TEXTURE =
-            new ResourceLocation(RaidenMod.MODID, "textures/entity/raiden_boss.png");
-
+public class RaidenBossRenderer extends GeoEntityRenderer<RaidenBossEntity> {
     private static final int HALO_SEGS = 24;
     private static final double AURA_LOD_DIST_SQR = 2304.0D; // 48 blocks
     private static final double WEAPON_LOD_DIST_SQR = 1296.0D; // 36 blocks
@@ -36,80 +33,89 @@ public class RaidenBossRenderer extends HumanoidMobRenderer<RaidenBossEntity, Pl
     }
 
     public RaidenBossRenderer(EntityRendererProvider.Context context) {
-        super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.55F);
-        this.addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()) {
+        super(context, new RaidenBossModel());
+        this.shadowRadius = 0.55F;
+
+        this.addRenderLayer(new BlockAndItemGeoLayer<>(this) {
             @Override
-            public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
-                               RaidenBossEntity entity, float limbSwing, float limbSwingAmount,
-                               float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-                if (RaidenBossRenderer.this.entityRenderDispatcher.distanceToSqr(entity) <= WEAPON_LOD_DIST_SQR) {
-                    super.render(poseStack, buffer, packedLight, entity, limbSwing, limbSwingAmount,
-                            partialTicks, ageInTicks, netHeadYaw, headPitch);
+            protected ItemStack getStackForBone(GeoBone bone, RaidenBossEntity animatable) {
+                return "right_item".equals(bone.getName()) ? animatable.getMainHandItem() : ItemStack.EMPTY;
+            }
+
+            @Override
+            protected ItemDisplayContext getTransformTypeForStack(GeoBone bone, ItemStack stack, RaidenBossEntity animatable) {
+                return ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            }
+
+            @Override
+            protected void renderStackForBone(PoseStack poseStack, GeoBone bone, ItemStack stack,
+                                            RaidenBossEntity animatable, MultiBufferSource bufferSource,
+                                            float partialTick, int packedLight, int packedOverlay) {
+                if (RaidenBossRenderer.this.entityRenderDispatcher.distanceToSqr(animatable) > WEAPON_LOD_DIST_SQR) {
+                    return;
                 }
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+                super.renderStackForBone(poseStack, bone, stack, animatable, bufferSource, partialTick, packedLight, packedOverlay);
+                poseStack.popPose();
             }
         });
+
+        this.addRenderLayer(new ChakraHaloLayer(this));
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(RaidenBossEntity entity) {
-        return BOSS_TEXTURE;
-    }
-
-    @Override
-    public void render(RaidenBossEntity entity, float entityYaw, float partialTicks,
-                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
-
-        if ((entity.getPhase() == 2 || entity.isChanneling())
-                && this.entityRenderDispatcher.distanceToSqr(entity) <= AURA_LOD_DIST_SQR) {
-            renderChakraHalo(entity, partialTicks, poseStack, buffer);
-        }
-    }
-
-    private void renderChakraHalo(RaidenBossEntity entity, float partialTicks,
-                                  PoseStack poseStack, MultiBufferSource buffer) {
-        poseStack.pushPose();
-        float bodyYaw = entity.yBodyRotO + (entity.yBodyRot - entity.yBodyRotO) * partialTicks;
-        poseStack.translate(0.0, 1.38, 0.0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.translate(0.0, 0.0, -0.32);
-
-        float rot = (entity.tickCount + partialTicks) * 1.4F;
-        poseStack.mulPose(Axis.ZP.rotationDegrees(rot));
-
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
-        Matrix4f mat = poseStack.last().pose();
-
-        float rInner = entity.getPhase() == 2 ? 1.15F : 0.85F;
-        float rOuter = rInner + 0.14F;
-
-        for (int i = 0; i < HALO_SEGS; i++) {
-            float c0 = HALO_COS[i];
-            float s0 = HALO_SIN[i];
-            float c1 = HALO_COS[i + 1];
-            float s1 = HALO_SIN[i + 1];
-
-            vc.vertex(mat, c0 * rInner, s0 * rInner, 0).color(165, 65, 255, 220).endVertex();
-            vc.vertex(mat, c0 * rOuter, s0 * rOuter, 0).color(220, 165, 255, 240).endVertex();
-            vc.vertex(mat, c1 * rOuter, s1 * rOuter, 0).color(220, 165, 255, 240).endVertex();
-            vc.vertex(mat, c1 * rInner, s1 * rInner, 0).color(165, 65, 255, 220).endVertex();
+    private class ChakraHaloLayer extends GeoRenderLayer<RaidenBossEntity> {
+        ChakraHaloLayer(RaidenBossRenderer parent) {
+            super(parent);
         }
 
-        // 4 glowing Electro Magatsu spikes extending outward in Phase 2 (no inner pose allocations)
-        if (entity.getPhase() == 2) {
-            float tip = rOuter + 0.72F;
-            float baseIn = rOuter - 0.1F;
-            for (int k = 0; k < 4; k++) {
-                float cos = SPIKE_COS[k];
-                float sin = SPIKE_SIN[k];
-                // Local (x, y) rotated by k*90: rx = x*cos - y*sin, ry = x*sin + y*cos
-                vc.vertex(mat, -0.09F * cos - rOuter * sin, -0.09F * sin + rOuter * cos, 0).color(185, 95, 255, 230).endVertex();
-                vc.vertex(mat, -tip * sin, tip * cos, 0).color(245, 210, 255, 255).endVertex();
-                vc.vertex(mat, 0.09F * cos - rOuter * sin, 0.09F * sin + rOuter * cos, 0).color(185, 95, 255, 230).endVertex();
-                vc.vertex(mat, -baseIn * sin, baseIn * cos, 0).color(130, 40, 210, 200).endVertex();
+        @Override
+        public void renderForBone(PoseStack poseStack, RaidenBossEntity entity, GeoBone bone,
+                                  RenderType renderType, MultiBufferSource bufferSource,
+                                  VertexConsumer buffer, float partialTick, int packedLight, int packedOverlay) {
+            if (!"chakra_halo".equals(bone.getName()) || entity.isInvisible()) return;
+            if ((entity.getPhase() != 2 && !entity.isChanneling())
+                    || RaidenBossRenderer.this.entityRenderDispatcher.distanceToSqr(entity) > AURA_LOD_DIST_SQR) {
+                return;
             }
-        }
 
-        poseStack.popPose();
+            poseStack.pushPose();
+            float rot = (entity.tickCount + partialTick) * 1.4F;
+            poseStack.mulPose(Axis.ZP.rotationDegrees(rot));
+
+            VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+            Matrix4f mat = poseStack.last().pose();
+
+            float rInner = entity.getPhase() == 2 ? 1.15F : 0.85F;
+            float rOuter = rInner + 0.14F;
+
+            for (int i = 0; i < HALO_SEGS; i++) {
+                float c0 = HALO_COS[i];
+                float s0 = HALO_SIN[i];
+                float c1 = HALO_COS[i + 1];
+                float s1 = HALO_SIN[i + 1];
+
+                vc.vertex(mat, c0 * rInner, s0 * rInner, 0).color(165, 65, 255, 220).endVertex();
+                vc.vertex(mat, c0 * rOuter, s0 * rOuter, 0).color(220, 165, 255, 240).endVertex();
+                vc.vertex(mat, c1 * rOuter, s1 * rOuter, 0).color(220, 165, 255, 240).endVertex();
+                vc.vertex(mat, c1 * rInner, s1 * rInner, 0).color(165, 65, 255, 220).endVertex();
+            }
+
+            if (entity.getPhase() == 2) {
+                float tip = rOuter + 0.72F;
+                float baseIn = rOuter - 0.1F;
+                for (int k = 0; k < 4; k++) {
+                    float cos = SPIKE_COS[k];
+                    float sin = SPIKE_SIN[k];
+                    vc.vertex(mat, -0.09F * cos - rOuter * sin, -0.09F * sin + rOuter * cos, 0).color(185, 95, 255, 230).endVertex();
+                    vc.vertex(mat, -tip * sin, tip * cos, 0).color(245, 210, 255, 255).endVertex();
+                    vc.vertex(mat, 0.09F * cos - rOuter * sin, 0.09F * sin + rOuter * cos, 0).color(185, 95, 255, 230).endVertex();
+                    vc.vertex(mat, -baseIn * sin, baseIn * cos, 0).color(130, 40, 210, 200).endVertex();
+                }
+            }
+
+            poseStack.popPose();
+        }
     }
 }

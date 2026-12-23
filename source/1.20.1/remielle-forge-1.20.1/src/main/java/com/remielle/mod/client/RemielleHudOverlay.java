@@ -60,11 +60,11 @@ public class RemielleHudOverlay implements IGuiOverlay {
         List<HudLine> lines = new ArrayList<>();
 
         if (!hasFullSet) {
-            lines.add(new HudLine("Преломление пустоты: Неактивно", 0x9A9AA6));
-        } else if (ClientHudState.passiveCdSec > 0) {
-            lines.add(new HudLine("Преломление: КД " + ClientHudState.passiveCdSec + "с (+Скорость I)", 0xFFB347));
+            lines.add(new HudLine("Лунное скольжение: Неактивно", 0x9A9AA6));
+        } else if (ClientHudState.airDashSec > 0.05F) {
+            lines.add(new HudLine(String.format(Locale.US, "Лунное скольжение: ПРЫЖОК (%.1fс)", ClientHudState.airDashSec), 0x80FFDB));
         } else {
-            lines.add(new HudLine("Преломление (<50% HP): Готово (+Скорость I)", 0xF273E1));
+            lines.add(new HudLine("Лунное скольжение: Активно (+Скорость I)", 0xF273E1));
         }
 
         boolean showSkills = hasWeapon

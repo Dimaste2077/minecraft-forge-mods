@@ -38,10 +38,15 @@ minecraft {
 
 repositories {
     mavenCentral()
+    flatDir {
+        dirs '../3д'
+    }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    compileOnly fg.deobf("local:epic-fight-20.15.2-mc1.20.1-forge:20.15.2")
+    implementation fg.deobf("local:geckolib-forge-1.20.1:4.8.6")
 }
 
 tasks.named('processResources', ProcessResources).configure {

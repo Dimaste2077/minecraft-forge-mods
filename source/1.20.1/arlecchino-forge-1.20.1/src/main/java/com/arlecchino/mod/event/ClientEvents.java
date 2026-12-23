@@ -106,14 +106,16 @@ public class ClientEvents {
                 return;
             }
 
+            boolean holding = mc.player.getMainHandItem().is(ModItems.CRIMSON_MOON_SCYTHE.get())
+                    || mc.player.getOffhandItem().is(ModItems.CRIMSON_MOON_SCYTHE.get());
             while (SKILL_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(0));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(0));
             }
             while (BURST_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(1));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(1));
             }
             while (THROW_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(2));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(2));
             }
         }
 

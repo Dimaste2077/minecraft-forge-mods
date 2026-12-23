@@ -39,6 +39,12 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,11 +53,23 @@ import java.util.List;
  * Ronova, Ruler of Death — fights unarmed using Crimson Sky Rifts, Death Eyes, and Curses.
  * Drops only Death Realm Key + Tuonetar Ash on death (chest remains solely on the Sanctum altar).
  */
-public class RonovaBossEntity extends Monster {
+public class RonovaBossEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
             SynchedEntityData.defineId(RonovaBossEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_CHANNELING =
             SynchedEntityData.defineId(RonovaBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_STATE =
+            SynchedEntityData.defineId(RonovaBossEntity.class, EntityDataSerializers.INT);
+
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_PHASE = RawAnimation.begin().thenPlay("phase_transition");
+    private static final RawAnimation ANIM_SHADOW_DASH = RawAnimation.begin().thenPlay("shadow_dash");
+    private static final RawAnimation ANIM_EYE_VOLLEY = RawAnimation.begin().thenPlay("eye_volley");
+    private static final RawAnimation ANIM_RIFT_BEAM = RawAnimation.begin().thenPlay("rift_beam");
+    private static final RawAnimation ANIM_SKY_EDICT = RawAnimation.begin().thenPlay("sky_edict");
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private static final DustParticleOptions CRIMSON_DUST =
             new DustParticleOptions(new Vector3f(0.90F, 0.06F, 0.16F), 1.65F);
@@ -113,6 +131,7 @@ public class RonovaBossEntity extends Monster {
         super.defineSynchedData();
         this.entityData.define(DATA_PHASE, 1);
         this.entityData.define(DATA_CHANNELING, false);
+        this.entityData.define(DATA_ATTACK_STATE, 0);
     }
 
     public int getPhase() {
@@ -121,6 +140,32 @@ public class RonovaBossEntity extends Monster {
 
     public boolean isChanneling() {
         return this.entityData.get(DATA_CHANNELING);
+    }
+
+    public int getSyncedAttackState() {
+        return this.entityData.get(DATA_ATTACK_STATE);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+            int atk = this.getSyncedAttackState();
+            if (atk == AttackState.PHASE_TRANSITION.ordinal()) return state.setAndContinue(ANIM_PHASE);
+            if (atk == AttackState.P1_SHADOW_DASH.ordinal()) return state.setAndContinue(ANIM_SHADOW_DASH);
+            if (atk == AttackState.P1_EYE_VOLLEY.ordinal() || atk == AttackState.P2_FIVE_EYE_FAN.ordinal()) {
+                return state.setAndContinue(ANIM_EYE_VOLLEY);
+            }
+            if (atk == AttackState.P1_TUONELA_RING.ordinal() || atk == AttackState.P2_RIFT_BEAM.ordinal()) {
+                return state.setAndContinue(ANIM_RIFT_BEAM);
+            }
+            if (atk == AttackState.P2_SKY_EDICT.ordinal()) return state.setAndContinue(ANIM_SKY_EDICT);
+            return state.isMoving() ? state.setAndContinue(ANIM_WALK) : state.setAndContinue(ANIM_IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     public void setArenaCenter(BlockPos center) {
@@ -203,6 +248,7 @@ public class RonovaBossEntity extends Monster {
         if (this.getPhase() == 1 && this.getHealth() <= this.getMaxHealth() * 0.55F && this.attackState == AttackState.NONE) {
             this.entityData.set(DATA_PHASE, 2);
             this.attackState = AttackState.PHASE_TRANSITION;
+            this.entityData.set(DATA_ATTACK_STATE, AttackState.PHASE_TRANSITION.ordinal());
             this.attackTick = 0;
             this.entityData.set(DATA_CHANNELING, true);
             sl.addFreshEntity(new CrimsonRiftEntity(sl, this.getX(), this.getY() + 6.5, this.getZ(),
@@ -264,6 +310,7 @@ public class RonovaBossEntity extends Monster {
             this.actionCooldown = 42;
         }
         this.entityData.set(DATA_CHANNELING, true);
+        this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
     }
 
     private void tickSpecialAttack(ServerLevel sl) {
@@ -418,6 +465,7 @@ public class RonovaBossEntity extends Monster {
 
     private void finishAttack() {
         this.attackState = AttackState.NONE;
+        this.entityData.set(DATA_ATTACK_STATE, 0);
         this.attackTick = 0;
         this.entityData.set(DATA_CHANNELING, false);
     }

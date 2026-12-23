@@ -81,7 +81,7 @@ public class ModItems {
 
     public static final ArmorMaterial ARLECCHINO_ARMOR_MATERIAL = new ArmorMaterial() {
         private static final int[] BASE_DURABILITY = {13, 15, 16, 11};
-        private static final int[] DEFENSE = {6, 10, 12, 6};
+        private static final int[] DEFENSE = {4, 6, 8, 4}; // 22 total (Duelist)
 
         @Override
         public int getDurabilityForType(ArmorItem.Type type) {
@@ -126,7 +126,7 @@ public class ModItems {
 
         @Override
         public float getToughness() {
-            return 6.0F;
+            return 3.0F;
         }
 
         @Override

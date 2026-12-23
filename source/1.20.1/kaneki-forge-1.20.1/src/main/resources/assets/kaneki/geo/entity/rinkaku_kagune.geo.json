@@ -1,0 +1,245 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.rinkaku_kagune",
+        "texture_width": 512,
+        "texture_height": 512,
+        "visible_bounds_width": 6,
+        "visible_bounds_height": 5,
+        "visible_bounds_offset": [
+          0,
+          1.0,
+          2.0
+        ]
+      },
+      "bones": [
+        {
+          "name": "kagune_root",
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "tentacle_1_seg_1",
+          "pivot": [
+            2.7602,
+            1.0072,
+            0.0
+          ],
+          "parent": "kagune_root"
+        },
+        {
+          "name": "tentacle_1_seg_2",
+          "pivot": [
+            4.6257,
+            5.0204,
+            2.5835
+          ],
+          "parent": "tentacle_1_seg_1"
+        },
+        {
+          "name": "tentacle_1_seg_3",
+          "pivot": [
+            7.3573,
+            10.2304,
+            8.0271
+          ],
+          "parent": "tentacle_1_seg_2"
+        },
+        {
+          "name": "tentacle_1_seg_4",
+          "pivot": [
+            10.184,
+            17.5574,
+            12.3272
+          ],
+          "parent": "tentacle_1_seg_3"
+        },
+        {
+          "name": "tentacle_1_seg_5",
+          "pivot": [
+            13.1367,
+            15.9555,
+            25.0484
+          ],
+          "parent": "tentacle_1_seg_4"
+        },
+        {
+          "name": "tentacle_1_seg_6",
+          "pivot": [
+            14.9629,
+            12.3194,
+            31.5792
+          ],
+          "parent": "tentacle_1_seg_5"
+        },
+        {
+          "name": "tentacle_2_seg_1",
+          "pivot": [
+            -2.7602,
+            1.0072,
+            0.0
+          ],
+          "parent": "kagune_root"
+        },
+        {
+          "name": "tentacle_2_seg_2",
+          "pivot": [
+            -4.6257,
+            5.0204,
+            2.5835
+          ],
+          "parent": "tentacle_2_seg_1"
+        },
+        {
+          "name": "tentacle_2_seg_3",
+          "pivot": [
+            -7.3573,
+            10.2304,
+            8.0271
+          ],
+          "parent": "tentacle_2_seg_2"
+        },
+        {
+          "name": "tentacle_2_seg_4",
+          "pivot": [
+            -10.184,
+            17.5574,
+            12.3272
+          ],
+          "parent": "tentacle_2_seg_3"
+        },
+        {
+          "name": "tentacle_2_seg_5",
+          "pivot": [
+            -13.1367,
+            15.9555,
+            25.0484
+          ],
+          "parent": "tentacle_2_seg_4"
+        },
+        {
+          "name": "tentacle_2_seg_6",
+          "pivot": [
+            -14.9629,
+            12.3194,
+            31.5792
+          ],
+          "parent": "tentacle_2_seg_5"
+        },
+        {
+          "name": "tentacle_3_seg_1",
+          "pivot": [
+            2.7602,
+            1.1973,
+            0.0
+          ],
+          "parent": "kagune_root"
+        },
+        {
+          "name": "tentacle_3_seg_2",
+          "pivot": [
+            5.2942,
+            -1.9271,
+            3.1743
+          ],
+          "parent": "tentacle_3_seg_1"
+        },
+        {
+          "name": "tentacle_3_seg_3",
+          "pivot": [
+            9.2162,
+            -4.2824,
+            9.7553
+          ],
+          "parent": "tentacle_3_seg_2"
+        },
+        {
+          "name": "tentacle_3_seg_4",
+          "pivot": [
+            13.7382,
+            -8.4525,
+            16.2613
+          ],
+          "parent": "tentacle_3_seg_3"
+        },
+        {
+          "name": "tentacle_3_seg_5",
+          "pivot": [
+            15.947,
+            -2.6932,
+            27.7759
+          ],
+          "parent": "tentacle_3_seg_4"
+        },
+        {
+          "name": "tentacle_3_seg_6",
+          "pivot": [
+            16.6017,
+            2.8937,
+            32.6166
+          ],
+          "parent": "tentacle_3_seg_5"
+        },
+        {
+          "name": "tentacle_4_seg_1",
+          "pivot": [
+            -2.7602,
+            1.1973,
+            -0.0
+          ],
+          "parent": "kagune_root"
+        },
+        {
+          "name": "tentacle_4_seg_2",
+          "pivot": [
+            -5.2942,
+            -1.9271,
+            3.1743
+          ],
+          "parent": "tentacle_4_seg_1"
+        },
+        {
+          "name": "tentacle_4_seg_3",
+          "pivot": [
+            -9.2162,
+            -4.2824,
+            9.7553
+          ],
+          "parent": "tentacle_4_seg_2"
+        },
+        {
+          "name": "tentacle_4_seg_4",
+          "pivot": [
+            -13.7382,
+            -8.4526,
+            16.2613
+          ],
+          "parent": "tentacle_4_seg_3"
+        },
+        {
+          "name": "tentacle_4_seg_5",
+          "pivot": [
+            -15.947,
+            -2.6932,
+            27.7759
+          ],
+          "parent": "tentacle_4_seg_4"
+        },
+        {
+          "name": "tentacle_4_seg_6",
+          "pivot": [
+            -16.6017,
+            2.8937,
+            32.6166
+          ],
+          "parent": "tentacle_4_seg_5"
+        }
+      ]
+    }
+  ]
+}

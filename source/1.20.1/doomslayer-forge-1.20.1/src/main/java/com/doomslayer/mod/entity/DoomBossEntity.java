@@ -43,12 +43,30 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class DoomBossEntity extends Monster {
+public class DoomBossEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
             SynchedEntityData.defineId(DoomBossEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_AIRBORNE =
             SynchedEntityData.defineId(DoomBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_STATE =
+            SynchedEntityData.defineId(DoomBossEntity.class, EntityDataSerializers.INT);
+
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_PHASE = RawAnimation.begin().thenPlay("phase_transition");
+    private static final RawAnimation ANIM_CRUCIBLE_DASH = RawAnimation.begin().thenPlay("crucible_dash");
+    private static final RawAnimation ANIM_HELLFIRE_SLAM = RawAnimation.begin().thenPlay("hellfire_slam");
+    private static final RawAnimation ANIM_CHAIN_PULL = RawAnimation.begin().thenPlay("chain_pull");
+    private static final RawAnimation ANIM_DOOM_CHARGE = RawAnimation.begin().thenPlay("doom_charge");
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private static final DustParticleOptions HELL_DUST =
             new DustParticleOptions(new Vector3f(1.0F, 0.22F, 0.12F), 1.6F);
@@ -110,6 +128,33 @@ public class DoomBossEntity extends Monster {
         super.defineSynchedData();
         this.entityData.define(DATA_PHASE, 1);
         this.entityData.define(DATA_AIRBORNE, false);
+        this.entityData.define(DATA_ATTACK_STATE, 0);
+    }
+
+    public int getSyncedAttackState() {
+        return this.entityData.get(DATA_ATTACK_STATE);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+            int atk = this.getSyncedAttackState();
+            if (atk == AttackState.PHASE_TRANSITION.ordinal()) return state.setAndContinue(ANIM_PHASE);
+            if (atk == AttackState.P1_CRUCIBLE_DASH.ordinal()) return state.setAndContinue(ANIM_CRUCIBLE_DASH);
+            if (atk == AttackState.P1_HELLFIRE_SLAM.ordinal() || atk == AttackState.P2_INFERNO_NOVA.ordinal()) {
+                return state.setAndContinue(ANIM_HELLFIRE_SLAM);
+            }
+            if (atk == AttackState.P1_CHAIN_PULL.ordinal() || atk == AttackState.P2_METEOR_BARRAGE.ordinal()) {
+                return state.setAndContinue(ANIM_CHAIN_PULL);
+            }
+            if (atk == AttackState.P2_DOOM_CHARGE.ordinal()) return state.setAndContinue(ANIM_DOOM_CHARGE);
+            return state.isMoving() ? state.setAndContinue(ANIM_WALK) : state.setAndContinue(ANIM_IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     public int getPhase() {
@@ -313,6 +358,7 @@ public class DoomBossEntity extends Monster {
         this.entityData.set(DATA_PHASE, 2);
         this.bossEvent.setName(Component.translatable("entity.doomslayer.doom_boss.phase2"));
         this.attackState = AttackState.PHASE_TRANSITION;
+        this.entityData.set(DATA_ATTACK_STATE, AttackState.PHASE_TRANSITION.ordinal());
         this.attackTick = 0;
         this.entityData.set(DATA_AIRBORNE, true);
         this.setNoGravity(true);
@@ -342,10 +388,12 @@ public class DoomBossEntity extends Monster {
                 default -> AttackState.P1_HELLFIRE_SLAM;
             };
         }
+        this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
     }
 
     private void endAttack() {
         this.attackState = AttackState.NONE;
+        this.entityData.set(DATA_ATTACK_STATE, 0);
         this.attackTick = 0;
         this.entityData.set(DATA_AIRBORNE, false);
         this.setNoGravity(false);

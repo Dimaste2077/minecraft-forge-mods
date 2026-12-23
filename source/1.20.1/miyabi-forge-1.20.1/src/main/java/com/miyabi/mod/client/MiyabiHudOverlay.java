@@ -80,13 +80,13 @@ public class MiyabiHudOverlay implements IGuiOverlay {
                     : new HudLine("[" + skillKey + "] Хисэцу: Готово", 0x9EE493));
 
             if (ClientHudState.shimotsukiCdSec > 0) {
-                lines.add(new HudLine("[" + shimKey + "] Симоцуки: " + ClientHudState.shimotsukiCdSec + "с", 0xD4A276));
+                lines.add(new HudLine("[" + shimKey + "] Симоцуки/Парир: " + ClientHudState.shimotsukiCdSec + "с", 0xD4A276));
             } else if (ClientHudState.frostStacks >= 6) {
                 lines.add(new HudLine("[" + shimKey + "] Симоцуки Макс!: Готово", 0x70F5FF));
             } else if (ClientHudState.frostStacks >= 3) {
                 lines.add(new HudLine("[" + shimKey + "] Симоцуки: Готово", 0x9EE493));
             } else {
-                lines.add(new HudLine("[" + shimKey + "] Симоцуки: Нужно 3 Инея", 0x8E8E98));
+                lines.add(new HudLine("[" + shimKey + "] Стойка парирования: Готово", 0x70F5FF));
             }
 
             lines.add(ClientHudState.burstCdSec > 0

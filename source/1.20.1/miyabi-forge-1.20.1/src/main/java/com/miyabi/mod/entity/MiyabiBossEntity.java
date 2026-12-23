@@ -42,12 +42,31 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class MiyabiBossEntity extends Monster {
+public class MiyabiBossEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> DATA_PHASE =
             SynchedEntityData.defineId(MiyabiBossEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_SHEATHED =
             SynchedEntityData.defineId(MiyabiBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_STATE =
+            SynchedEntityData.defineId(MiyabiBossEntity.class, EntityDataSerializers.INT);
+
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_HISETSU = RawAnimation.begin().thenPlay("hisetsu_dash");
+    private static final RawAnimation ANIM_FROST_WAVE = RawAnimation.begin().thenPlay("frost_wave");
+    private static final RawAnimation ANIM_SHIMOTSUKI = RawAnimation.begin().thenPlay("shimotsuki_charged");
+    private static final RawAnimation ANIM_SNOW = RawAnimation.begin().thenPlay("lingering_snow");
+    private static final RawAnimation ANIM_PHASE = RawAnimation.begin().thenPlay("phase_transition");
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private enum AttackState {
         NONE,
@@ -100,10 +119,30 @@ public class MiyabiBossEntity extends Monster {
         super.defineSynchedData();
         this.entityData.define(DATA_PHASE, 1);
         this.entityData.define(DATA_SHEATHED, false);
+        this.entityData.define(DATA_ATTACK_STATE, 0);
     }
 
     public int getPhase() { return this.entityData.get(DATA_PHASE); }
     public boolean isSheathed() { return this.entityData.get(DATA_SHEATHED); }
+    public int getSyncedAttackState() { return this.entityData.get(DATA_ATTACK_STATE); }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+            int atk = this.getSyncedAttackState();
+            if (atk == AttackState.PHASE_TRANSITION.ordinal()) return state.setAndContinue(ANIM_PHASE);
+            if (atk == AttackState.P1_HISETSU_DASH.ordinal()) return state.setAndContinue(ANIM_HISETSU);
+            if (atk == AttackState.P1_FROST_WAVE.ordinal()) return state.setAndContinue(ANIM_FROST_WAVE);
+            if (atk == AttackState.P2_SHIMOTSUKI_CHARGED.ordinal()) return state.setAndContinue(ANIM_SHIMOTSUKI);
+            if (atk == AttackState.P2_LINGERING_SNOW.ordinal()) return state.setAndContinue(ANIM_SNOW);
+            return state.isMoving() ? state.setAndContinue(ANIM_WALK) : state.setAndContinue(ANIM_IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
 
     public void setArenaCenter(BlockPos center) {
         this.arenaCenter = center.immutable();
@@ -191,6 +230,7 @@ public class MiyabiBossEntity extends Monster {
         if (this.getPhase() == 1 && this.getHealth() <= this.getMaxHealth() * 0.55F && this.attackState == AttackState.NONE) {
             this.entityData.set(DATA_PHASE, 2);
             this.attackState = AttackState.PHASE_TRANSITION;
+            this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
             this.attackTick = 0;
             this.entityData.set(DATA_SHEATHED, true);
             for (ServerPlayer sp : this.bossEvent.getPlayers()) {
@@ -221,6 +261,7 @@ public class MiyabiBossEntity extends Monster {
                 this.dashTarget = target.position();
                 this.actionCooldown = 48;
             }
+            this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
             this.entityData.set(DATA_SHEATHED, this.attackState == AttackState.P2_SHIMOTSUKI_CHARGED);
         }
     }
@@ -329,6 +370,7 @@ public class MiyabiBossEntity extends Monster {
     private void finishAttack() {
         this.attackState = AttackState.NONE;
         this.attackTick = 0;
+        this.entityData.set(DATA_ATTACK_STATE, 0);
         this.entityData.set(DATA_SHEATHED, false);
     }
 

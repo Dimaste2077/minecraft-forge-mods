@@ -2,6 +2,7 @@ package com.juggernaut.mod.event;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.juggernaut.mod.JuggernautMod;
+import com.juggernaut.mod.ability.JuggernautAbilities;
 import com.juggernaut.mod.block.ModBlockEntities;
 import com.juggernaut.mod.client.HealingWardRenderer;
 import com.juggernaut.mod.client.JuggernautBossChestRenderer;
@@ -106,14 +107,15 @@ public class ClientEvents {
                 return;
             }
 
+            boolean holding = JuggernautAbilities.isHoldingBlade(mc.player);
             while (FURY_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(0));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(0));
             }
             while (WARD_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(1));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(1));
             }
             while (OMNI_KEY.consumeClick()) {
-                ModMessages.sendToServer(new AbilityPacket(2));
+                if (holding) ModMessages.sendToServer(new AbilityPacket(2));
             }
         }
 

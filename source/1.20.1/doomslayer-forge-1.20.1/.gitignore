@@ -1,0 +1,10 @@
+# Gradle / IDE / Build outputs
+.gradle/
+build/
+out/
+run/
+*.iml
+.idea/
+.vscode/
+*.log
+hs_err_pid*

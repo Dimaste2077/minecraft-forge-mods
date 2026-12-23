@@ -45,11 +45,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ArlecchinoBossEntity extends Monster {
+public class ArlecchinoBossEntity extends Monster implements GeoEntity {
     public static final String TAG_MARK_UNTIL = "arlecchino_boss_mark_until";
 
     private static final EntityDataAccessor<Integer> DATA_PHASE =
@@ -58,6 +64,18 @@ public class ArlecchinoBossEntity extends Monster {
             SynchedEntityData.defineId(ArlecchinoBossEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_AIRBORNE =
             SynchedEntityData.defineId(ArlecchinoBossEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_ATTACK_STATE =
+            SynchedEntityData.defineId(ArlecchinoBossEntity.class, EntityDataSerializers.INT);
+
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("idle");
+    private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("walk");
+    private static final RawAnimation ANIM_PHASE = RawAnimation.begin().thenPlay("phase_transition");
+    private static final RawAnimation ANIM_DASH_SLASH = RawAnimation.begin().thenPlay("dash_slash");
+    private static final RawAnimation ANIM_AIR_SLASH = RawAnimation.begin().thenPlay("air_slash");
+    private static final RawAnimation ANIM_THROW_SCYTHE = RawAnimation.begin().thenPlay("throw_scythe");
+    private static final RawAnimation ANIM_BLOOD_ULT = RawAnimation.begin().thenPlay("blood_ult");
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
 
     private static final DustParticleOptions CRIMSON_DUST =
             new DustParticleOptions(new Vector3f(0.92F, 0.06F, 0.16F), 1.7F);
@@ -129,6 +147,37 @@ public class ArlecchinoBossEntity extends Monster {
         this.entityData.define(DATA_PHASE, 1);
         this.entityData.define(DATA_BLOCKING, false);
         this.entityData.define(DATA_AIRBORNE, false);
+        this.entityData.define(DATA_ATTACK_STATE, 0);
+    }
+
+    public int getSyncedAttackState() {
+        return this.entityData.get(DATA_ATTACK_STATE);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "main", 5, state -> {
+            int atk = this.getSyncedAttackState();
+            if (atk == AttackState.PHASE_TRANSITION.ordinal()) return state.setAndContinue(ANIM_PHASE);
+            if (atk == AttackState.P1_DASH_SLASH.ordinal() || atk == AttackState.P2_DOUBLE_SCYTHE_CLAW.ordinal()) {
+                return state.setAndContinue(ANIM_DASH_SLASH);
+            }
+            if (atk == AttackState.P1_AIR_SLASH.ordinal() || atk == AttackState.P2_SKY_DIVE.ordinal()) {
+                return state.setAndContinue(ANIM_AIR_SLASH);
+            }
+            if (atk == AttackState.P1_THROW_SCYTHE.ordinal()) return state.setAndContinue(ANIM_THROW_SCYTHE);
+            if (atk == AttackState.P1_STRING_RING.ordinal() || atk == AttackState.P1_BLOOD_MARK_ULT.ordinal()
+                    || atk == AttackState.P2_LASER_BEAMS.ordinal() || atk == AttackState.P2_SIX_WINGS_ULT.ordinal()
+                    || atk == AttackState.P2_TRIPLE_CLAW_RINGS.ordinal()) {
+                return state.setAndContinue(ANIM_BLOOD_ULT);
+            }
+            return state.isMoving() ? state.setAndContinue(ANIM_WALK) : state.setAndContinue(ANIM_IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
     }
 
     public int getPhase() {
@@ -351,6 +400,7 @@ public class ArlecchinoBossEntity extends Monster {
         this.entityData.set(DATA_PHASE, 2);
         this.bossEvent.setName(Component.translatable("entity.arlecchino.arlecchino_boss.phase2"));
         this.attackState = AttackState.PHASE_TRANSITION;
+        this.entityData.set(DATA_ATTACK_STATE, AttackState.PHASE_TRANSITION.ordinal());
         this.attackTick = 0;
         this.entityData.set(DATA_BLOCKING, false);
         this.entityData.set(DATA_AIRBORNE, true);
@@ -368,6 +418,7 @@ public class ArlecchinoBossEntity extends Monster {
             if (!this.didPhase1MarkUlt && this.getHealth() <= this.getMaxHealth() * 0.78F) {
                 this.didPhase1MarkUlt = true;
                 this.attackState = AttackState.P1_BLOOD_MARK_ULT;
+                this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
                 return;
             }
             int choice = this.attackIndex % 4;
@@ -389,10 +440,12 @@ public class ArlecchinoBossEntity extends Monster {
                 default -> AttackState.P2_SIX_WINGS_ULT;
             };
         }
+        this.entityData.set(DATA_ATTACK_STATE, this.attackState.ordinal());
     }
 
     private void endAttack() {
         this.attackState = AttackState.NONE;
+        this.entityData.set(DATA_ATTACK_STATE, 0);
         this.attackTick = 0;
         this.entityData.set(DATA_AIRBORNE, false);
         this.setNoGravity(false);

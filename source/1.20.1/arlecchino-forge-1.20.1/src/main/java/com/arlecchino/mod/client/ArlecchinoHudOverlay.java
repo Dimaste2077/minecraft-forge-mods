@@ -70,13 +70,13 @@ public class ArlecchinoHudOverlay implements IGuiOverlay {
 
         // 1. Passive "Bond of Life" is displayed while weapon is in inventory/slots or full set is worn
         if (!hasFullSet) {
-            lines.add(new HudLine("Долг жизни: Неактивна", 0x9A9AA6));
+            lines.add(new HudLine("Отсрочка Долга: Неактивна", 0x9A9AA6));
         } else if (ClientHudState.passiveCdSec > 0) {
             int mins = ClientHudState.passiveCdSec / 60;
             int secs = ClientHudState.passiveCdSec % 60;
-            lines.add(new HudLine(String.format(Locale.US, "Долг жизни: КД %d:%02d", mins, secs), 0xFFB347));
+            lines.add(new HudLine(String.format(Locale.US, "Отсрочка Долга: КД %d:%02d", mins, secs), 0xFFB347));
         } else {
-            lines.add(new HudLine("Долг жизни: Активна", 0xFF4B5C));
+            lines.add(new HudLine("Отсрочка Долга: Активна", 0xFF4B5C));
         }
 
         // 2. Stance & Cooldowns (shown when weapon is in inventory/slots or while any timer is active)
